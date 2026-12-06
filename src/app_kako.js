@@ -1,6 +1,8 @@
 /* ===== 過去最高チェック（判定はスマホ版と同じ：kako_logic の judge・missing・gone） ===== */
 (() => {
-  const MODE = 'なし';
+  // 2026-12-07 野中さん：「80点以上取れば達成」に切り替えるボタン（判定は kako_logic の 80 の列＝基準点以上 または 80点以上）
+  let MODE = store.get('pc2.kako80') === '1' ? '80' : 'なし';
+  const tg80 = () => h('button', { type: 'button', class: 'tg80' + (MODE === '80' ? ' on' : ''), title: '押すたびに切り替わります。上の数字・図もこの決まりで数え直します', onclick: () => { MODE = MODE === '80' ? 'なし' : '80'; store.set('pc2.kako80', MODE === '80' ? '1' : ''); S.limit = 150; renderView(); } }, h('i'), '80点以上も達成にする');
   const SUBJ = ['国', '社', '数', '理', '英'];
   const st = { list: 'take_ng', sort: { k: null, dir: -1 }, found: [], info: {}, judge: [], ok: false, msg: '' };
   const LISTS = {
@@ -63,7 +65,7 @@
     Object.keys(LISTS).forEach((key) => { n[key] = rowsOf(key).length; });
     const r1 = n.take_ok + n.take_ng, r2 = n.all_ok + n.all_ng;
     const t = (key, label, cls) => ({ label, n: n[key], cls: cls || '', on: st.list === key, onclick: () => pick(key) });
-    return kpiRow({ title: '受講科目で過去最高', sub: '達成率（達成 ÷ 判定できた在籍生）', p: r1 ? n.take_ok / r1 : null,
+    return kpiRow({ title: '受講科目で過去最高', sub: '達成率（達成 ÷ 判定できた在籍生）' + (MODE === '80' ? '　いまは「80点以上も達成」で数えています' : ''), p: r1 ? n.take_ok / r1 : null,
       lines: [['達成', n.take_ok, '人'], ['まだ', n.take_ng, '人'], ['全5科目での達成率', r2 ? Math.round((n.all_ok / r2) * 100) : null, '%']],
       tiles: [t('take_ng', '🔥 受講科目でまだ', 'ng'), t('take_ok', '🎉 受講科目で達成', 'ok'), t('all_ng', '全5科目でまだ', 'ng'), t('all_ok', '全5科目で達成', 'ok'), t('known', '判定した在籍生'), t('every', '全員'),
         t('unknown', '受講科目不明', n.unknown ? 'warn' : ''), t('na', '判定不可'), t('missing', '登録漏れ', n.missing ? 'warn' : ''), t('gone', '削除漏れ', n.gone ? 'warn' : '')] });
@@ -103,7 +105,7 @@
     let rows = rowsOf(st.list).filter((r) => matchQ('kako', r.名前));
     const showRoom = rooms().length > 1;
     const card = h('div', { class: 'card tablecard' });
-    card.append(h('div', { class: 'thead' }, h('h2', { text: L.title }), h('span', { class: 'cnt', text: rows.length + '人' }), h('span', { class: 'note', text: [S.grades.kako.length === 3 ? '' : S.grades.kako.join('・'), L.note || ''].filter(Boolean).join('　') }),
+    card.append(h('div', { class: 'thead' }, h('h2', { text: L.title }), h('span', { class: 'cnt', text: rows.length + '人' }), L.src ? null : tg80(), h('span', { class: 'note', text: [S.grades.kako.length === 3 ? '' : S.grades.kako.join('・'), L.note || ''].filter(Boolean).join('　') }),
       L.src ? null : h('span', { class: 'legend' }, h('span', null, h('span', { class: 'kc ok', style: 'min-width:0;padding:0 6px' }, h('b', { text: '96→98' })), '左＝基準点（前の学年の最高）、右＝今年度の最高'), h('span', null, h('span', { class: 'kc off', style: 'min-width:0;padding:0 6px' }, h('b', { text: '70→65' })), '薄い＝受講していない科目'))));
     let cols, tr;
     if (L.src) {
@@ -210,6 +212,6 @@
       h('h3', { text: '画面の使い方' }),
       ul('上の数字（まだ・達成・そのほか）を押すと、下の表がその生徒の一覧に変わります（選んでいるものに枠）。', '教室と学年は上の帯で選べます（教室は3つの画面で共通）。グラフと数字は、選んだ教室・学年の生徒だけで数えます。', '表の見出しを押すと並べ替え。生徒の行を押すと、右に科目ごとの基準点と今年度の最高、テストの記録が出ます（↑↓キーで前後の生徒へ）。'),
       h('h3', { text: '判定のルール（スマホ版と同じ）' }),
-      ul('今年度の最高点が基準点（前の学年の最高点）以上（同点もOK）なら達成です。', '中1と年度の途中で入った生徒は、今年度最初のテストが基準点です。そのテストが2学期期末以降（残り1回）のときは、80点以上でも達成です。', '「受講科目で過去最高」は、受講している科目がすべて達成のときです。', '中高一貫校の生徒は対象外です。わさだPassion+・福間南Passion+の生徒は、5科目すべてを受講科目として判定します。', '受講科目不明は、受講科目タブ（通常コースのクラス・個別。体験コマを除く）に国・社・数・理・英がない生徒です。判定不可は、比べる点数がまだない生徒です。', '登録漏れは、在籍になっているのに★◯年度卒業生・テスト成績に名前がない生徒。削除漏れは、名前があるのに在籍になっていない生徒です（退会の可能性）。')],
+      ul('今年度の最高点が基準点（前の学年の最高点）以上（同点もOK）なら達成です。', '中1と年度の途中で入った生徒は、今年度最初のテストが基準点です。そのテストが2学期期末以降（残り1回）のときは、80点以上でも達成です。', '表の上の「80点以上も達成にする」をオンにすると、基準点に届かなくても80点以上なら達成として数えます（上の数字・図も同じ決まりで数え直します）。', '「受講科目で過去最高」は、受講している科目がすべて達成のときです。', '中高一貫校の生徒は対象外です。わさだPassion+・福間南Passion+の生徒は、5科目すべてを受講科目として判定します。', '受講科目不明は、受講科目タブ（通常コースのクラス・個別。体験コマを除く）に国・社・数・理・英がない生徒です。判定不可は、比べる点数がまだない生徒です。', '登録漏れは、在籍になっているのに★◯年度卒業生・テスト成績に名前がない生徒。削除漏れは、名前があるのに在籍になっていない生徒です（退会の可能性）。')],
   };
 })();
