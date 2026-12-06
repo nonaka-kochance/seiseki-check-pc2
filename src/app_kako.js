@@ -57,21 +57,16 @@
     return h('span', { class: cls, title: on ? '左が基準点（前の学年の最高点）、右が今年度の最高点' : '受講していない科目' }, h('b', { text: (m[1] || '－') }), h('span', { text: m[2] === '○' ? '達成' : m[2] === '×' ? 'まだ' : on ? '' : '受講なし' }));
   };
 
-  /* ---- 上の集計 ---- */
+  /* ---- 上の段（3画面共通の形） ---- */
   function kpis() {
     const n = {};
-    Object.keys(LISTS).forEach((k) => { n[k] = rowsOf(k).length; });
-    const kbtn = (k, cls, label) => h('button', { type: 'button', class: 'kbtn ' + cls + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, label, h('b', { text: n[k] }), '人');
-    const card1 = h('div', { class: 'card kpi' }, ring(n.take_ok + n.take_ng ? n.take_ok / (n.take_ok + n.take_ng) : null, '#17824a'),
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '受講科目で過去最高（達成率）' }),
-        h('div', { class: 'kbtns' }, kbtn('take_ng', 'ng', '🔥 まだ'), kbtn('take_ok', 'ok', '🎉 達成'))));
-    const card2 = h('div', { class: 'card kpi' }, ring(n.all_ok + n.all_ng ? n.all_ok / (n.all_ok + n.all_ng) : null, '#3d7be0'),
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '全5科目で過去最高（達成率）' }),
-        h('div', { class: 'kbtns' }, kbtn('all_ng', 'ng', 'まだ'), kbtn('all_ok', 'ok', '達成'))));
-    const tile = (k, label, cls) => h('button', { type: 'button', class: 'tile ' + (cls || '') + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, h('i', { text: label }), h('b', null, String(n[k]), h('small', { text: '人' })));
-    const card3 = h('div', { class: 'card' }, h('h3', null, 'そのほか'),
-      h('div', { class: 'tiles', style: 'margin-top:8px' }, tile('known', '判定した在籍生'), tile('every', '全員'), tile('unknown', '受講科目不明', n.unknown ? 'warn' : ''), tile('na', '判定不可'), tile('missing', '登録漏れ', n.missing ? 'warn' : ''), tile('gone', '削除漏れ', n.gone ? 'warn' : '')));
-    return h('div', { class: 'grid', style: 'grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr)' }, card1, card2, card3);
+    Object.keys(LISTS).forEach((key) => { n[key] = rowsOf(key).length; });
+    const r1 = n.take_ok + n.take_ng, r2 = n.all_ok + n.all_ng;
+    const t = (key, label, cls) => ({ label, n: n[key], cls: cls || '', on: st.list === key, onclick: () => pick(key) });
+    return kpiRow({ title: '受講科目で過去最高', sub: '達成率（達成 ÷ 判定できた在籍生）', p: r1 ? n.take_ok / r1 : null,
+      lines: [['達成', n.take_ok, '人'], ['まだ', n.take_ng, '人'], ['全5科目での達成率', r2 ? Math.round((n.all_ok / r2) * 100) : null, '%']],
+      tiles: [t('take_ng', '🔥 受講科目でまだ', 'ng'), t('take_ok', '🎉 受講科目で達成', 'ok'), t('all_ng', '全5科目でまだ', 'ng'), t('all_ok', '全5科目で達成', 'ok'), t('known', '判定した在籍生'), t('every', '全員'),
+        t('unknown', '受講科目不明', n.unknown ? 'warn' : ''), t('na', '判定不可'), t('missing', '登録漏れ', n.missing ? 'warn' : ''), t('gone', '削除漏れ', n.gone ? 'warn' : '')] });
   }
   /* ---- グラフ：科目別・学年別の達成率、あと少しの生徒（選んだ教室の中だけ。教室同士は比べない） ---- */
   function charts() {
@@ -100,7 +95,7 @@
         h('td', null, h('div', { class: 'ato' }, h('span', { class: 'atot' }, 'あと' + atoSum(r, false) + '点'), ...atoOf(r, false).map(([s, n]) => h('span', { text: s + ' ' + n })))))));
       c2.append(h('table', { class: 't', style: 'margin-top:6px' }, tb));
     }
-    return h('div', { class: 'grid g-2' }, c1, c2);
+    return pair(c1, c2);
   }
   /* ---- 一覧の表 ---- */
   function table() {

@@ -271,6 +271,19 @@ function hbars(items, avg) {
   return box;
 }
 
+// 3画面で共通の「上の段」：左に輪のグラフと主な数字、右に押せる数字（押すと下の表がその生徒に）
+// o = { title, sub, p, color, lines: [[ラベル, 数, 単位]], tilesTitle, tiles: [{ label, n, cls, on, onclick, title }] }
+function kpiRow(o) {
+  const left = h('div', { class: 'card' }, h('h3', null, o.title), o.sub ? h('div', { class: 'ksub', text: o.sub }) : null,
+    h('div', { class: 'kpi', style: 'margin-top:10px' }, ring(o.p, o.color || '#17824a', 104),
+      h('div', { class: 'kv' }, ...o.lines.map(([l, v, u]) => h('div', { class: 'kline' }, h('span', { class: 'kt', text: l }), h('span', { class: 'kb' }, v == null ? '－' : String(v), u ? h('small', { text: u }) : null))))));
+  const tiles = h('div', { class: 'tiles' }, ...o.tiles.map((t) => h('button', { type: 'button', class: 'tile ' + (t.cls || '') + (t.on ? ' on' : ''), title: t.title || null, onclick: t.onclick }, h('i', { text: t.label }), h('b', null, String(t.n), h('small', { text: t.unit || '人' })))));
+  const right = h('div', { class: 'card' }, h('h3', null, o.tilesTitle || '生徒を見る', h('small', { text: '押すと、下の表がその生徒に変わります' })), h('div', { style: 'margin-top:10px' }, tiles));
+  return h('div', { class: 'grid g-kpi2' }, left, right);
+}
+// 3画面で共通の「真ん中の段」：図を2つ横に
+const pair = (a, b) => h('div', { class: 'grid g-2' }, a, b);
+
 // 横棒を左右2列に分けて並べる（教室が多いとき）
 function hbars2(items, avg) {
   const half = Math.ceil(items.length / 2);

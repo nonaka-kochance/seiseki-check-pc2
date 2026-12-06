@@ -155,26 +155,19 @@
   };
   const pick = (o) => { Object.assign(st, { list: 'every', band: null, wish: null }, o); st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); };
 
-  /* ---------- 上：分類の人数・県の決まり ---------- */
+  /* ---------- 上の段（3画面共通の形） ---------- */
   function topRow() {
     const rows = base(), R = rule(st.pref);
-    const tiles = h('div', { class: 'tiles' });
-    tiles.append(h('button', { type: 'button', class: 'tile' + (st.list === 'every' && !st.band && !st.wish ? ' on' : ''), onclick: () => pick({}) }, h('i', { text: '全員' }), h('b', null, String(rows.length), h('small', { text: '人' }))));
-    grades().forEach((g) => CATS[g].filter((c) => !(R.only3 && (c.k === 'more12' || c.k === 'more1'))).forEach((c) => {
-      const n = rows.filter((x) => x.c.cat === c.k).length;
-      tiles.append(h('button', { type: 'button', class: 'tile ' + c.cls + (st.list === c.k && !st.band ? ' on' : ''), onclick: () => pick({ list: c.k }) }, h('i', { text: (grades().length > 1 ? g + ' ' : '') + c.label }), h('b', null, String(n), h('small', { text: '人' }))));
-    }));
     const sc = rows.filter((x) => scoredCats().includes(x.c.cat) && x.c.total != null);
     const avg = sc.length ? Math.round(sc.reduce((p, x) => p + x.c.total, 0) / sc.length) : null;
-    const reached = sc.filter((x) => { const g = goalOf(x); return g.target !== '' && x.c.total >= Number(g.target); }).length;
-    const withGoal = sc.filter((x) => goalOf(x).target !== '').length;
-    const left = h('div', { class: 'card' }, h('h3', null, '内申点の状況', h('small', { text: st.pref + '・' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' })), h('div', { style: 'margin-top:10px' }, tiles),
-      grades().some((g) => st.noSheet.includes(g)) ? h('p', { class: 'miss', text: '選んだ学年のデータは、まだ読み込む設定になっていません。' }) : null);
-    const right = h('div', { class: 'card kpi' },
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '平均（確定・仮・見込み）' }), h('div', { class: 'kb' }, avg == null ? '－' : String(avg), h('small', { text: '/ ' + MAXOF(st.pref) + '点' })),
-        h('div', { class: 'kt', style: 'margin-top:10px', text: '第一志望の' + gw() + 'に届いている' }), h('div', { class: 'kb' }, withGoal ? String(reached) : '－', h('small', { text: withGoal ? '/ ' + withGoal + '人（' + pct(reached, withGoal) + '%）' : '' }))),
-      ring(withGoal ? reached / withGoal : null, '#17824a', 96));
-    return h('div', { class: 'grid g-3-2' }, left, right);
+    const wg = sc.filter((x) => goalOf(x).target !== ''), reached = wg.filter((x) => x.c.total >= Number(goalOf(x).target)).length;
+    const tiles = [{ label: '全員', n: rows.length, on: st.list === 'every' && !st.band && !st.wish, onclick: () => pick({}) }];
+    grades().forEach((g) => CATS[g].filter((c) => !(R.only3 && (c.k === 'more12' || c.k === 'more1'))).forEach((c) => {
+      tiles.push({ label: (grades().length > 1 ? g + ' ' : '') + c.label, n: rows.filter((x) => x.c.cat === c.k).length, cls: c.cls, on: st.list === c.k && !st.band && !st.wish, onclick: () => pick({ list: c.k }) });
+    }));
+    return kpiRow({ title: '第一志望の' + gw() + 'に届いている', sub: st.pref + '・' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点（' + [['①中1学年末', R.a], ['②中2学年末', R.a], ['③中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => n + ' ' + fullOf(w) + '点').join('＋') + '）' + (R.note ? '　' + R.note : ''), p: wg.length ? reached / wg.length : null,
+      lines: [['届いている', wg.length ? reached + ' / ' + wg.length : null, '人'], ['平均（確定・仮・見込み）', avg, '/ ' + MAXOF(st.pref) + '点']],
+      tiles });
   }
   /* ---------- 中：点数の分布・志望校別 ---------- */
   function charts() {
@@ -215,7 +208,7 @@
     const c2 = h('div', { class: 'card' }, h('h3', null, '志望校別', h('small', { text: '第一志望校の' + gw() + 'に、今の合計が届いているか。押すとその学校の生徒' })),
       list.length ? h('div', { class: 'tscroll', style: 'max-height:250px;overflow:auto;margin-top:8px' }, wt) : h('div', { class: 'empty', text: gw() + 'のある志望校が入っている生徒はいません' }),
       noGoal > 0 ? h('p', { class: 'mini', text: gw() + 'がない志望校・志望校なし：' + noGoal + '人' }) : null);
-    return h('div', { class: 'grid g-2' }, c1, c2);
+    return pair(c1, c2);
   }
   /* ---------- 教室別の比較（一部のログインだけ。この県・選んだ学年の、見られる教室すべて） ---------- */
   function compare() {
@@ -436,12 +429,7 @@
       return out;
     },
     view: () => {
-      const R = rule(st.pref);
-      const note = h('div', { class: 'card', style: 'margin-bottom:16px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center' },
-        h('b', { style: 'color:#123572', text: st.pref + '　' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' }),
-        ...[['① 中1学年末', R.a], ['② 中2学年末', R.a], ['③ 中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => h('span', { class: 'rtag' }, h('b', { style: 'color:#1b2436', text: n }), '（' + fullOf(w) + '点）' + how(w))),
-        R.note ? h('span', { class: 'rtag', text: R.note }) : null);
-      return [note, topRow(), charts(), compare(), table()];
+      return [topRow(), charts(), compare(), table()];
     },
     stop() { st.data = []; st.sim = {}; st.goal = {}; },
     help: () => [h('h2', { text: '内申点チェックの見方' }),

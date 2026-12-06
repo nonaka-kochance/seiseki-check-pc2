@@ -36,6 +36,17 @@
     return out.sort((a, b) => b.pt - a.pt || GORDER[a.r.学年] - GORDER[b.r.学年]);
   }
 
+  /* ---- 上の段（3画面共通の形）：押せる数字＝並べ方（数学追加〜科目+1） ---- */
+  function kpis() {
+    const rows = pool(), norm = rows.filter((r) => !r.scoreOnly), so = rows.length - norm.length;
+    const any = norm.filter((r) => eligible(r).length).length;
+    const cnt = (s) => (s === 'plus1' ? any : norm.filter((r) => eligible(r).some((c) => c.科目 === s)).length);
+    const ok2 = norm.filter((r) => !eligible(r).some((c) => c.科目 === '数' || c.科目 === '英')).length;
+    return kpiRow({ title: '英語・数学が週2回以上そろっている', sub: '英数は週2回以上が基本。足りない生徒が一番の声かけ候補です（クラス生・Passion+生は数えない）', p: norm.length ? ok2 / norm.length : null,
+      lines: [['英数そろっている', norm.length ? ok2 + ' / ' + norm.length : null, '人'], ['英数が足りない', norm.length - ok2, '人'], ['ほかに追加できる科目がある', any, '人']],
+      tilesTitle: '並べ方を選ぶ',
+      tiles: MODES.map(([v, t]) => ({ label: t, n: cnt(v), cls: v === 'plus1' ? 'kari' : '', on: st.sort === v, onclick: () => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); } })) });
+  }
   /* ---- 上：学年×科目の候補の人数（選んだ教室の中だけ。押すと、その学年・その科目の一覧に） ---- */
   function heat() {
     const rows = pool().filter((r) => !r.scoreOnly);
@@ -172,8 +183,7 @@
     server: 'pcKamoku', grades0: ['中3'],
     init(d) { st.rows = d.rows || []; st.classRooms = d.classRooms || []; },
     rooms, allText: () => '全教室',
-    controls: () => [h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), segOne(MODES, st.sort, (v) => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; render(); }, 'subj'))],
-    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), compare(), table()],
+    view: () => [kpis(), pair(heat(), scoreCard()), compare(), table()],
     stop() { st.rows = []; },
     help: () => [h('h2', { text: '科目追加候補の見方' }),
       h('h3', { text: '画面の使い方' }),

@@ -108,7 +108,11 @@ main { padding: 18px 24px 60px; max-width: 1800px; margin: 0 auto; }
 .g-kpi { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .g-3-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-@media (max-width: 1200px) { .g-2, .g-3-2 { grid-template-columns: 1fr; } }
+.g-kpi2 { grid-template-columns: minmax(360px, 1fr) minmax(0, 2fr); }
+@media (max-width: 1200px) { .g-2, .g-3-2, .g-kpi2 { grid-template-columns: 1fr; } }
+.kline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--line2); }
+.kline:last-child { border-bottom: 0; }
+.kline .kb { font-size: 24px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; min-width: 0; }
 .card h3 { margin: 0 0 2px; font-size: 14.5px; font-weight: 900; color: var(--navy); display: flex; align-items: baseline; gap: 10px; }
 .card h3 small { font-size: 12px; font-weight: 600; color: var(--mute); }
@@ -128,14 +132,14 @@ main { padding: 18px 24px 60px; max-width: 1800px; margin: 0 auto; }
 .kbtn.on { border-color: var(--blue); background: var(--sky); box-shadow: inset 0 0 0 1px var(--blue); }
 .kbtn.ok b { color: var(--green); } .kbtn.ng b { color: var(--red); } .kbtn.warn b { color: var(--orange); }
 .kbtn:disabled { opacity: .45; cursor: default; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .tile { text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; }
 .tile:hover { border-color: var(--blue); }
 .tile.on { border-color: var(--blue); background: var(--sky); box-shadow: inset 0 0 0 1px var(--blue); }
 .tile i { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: var(--mute); }
 .tile b { font-size: 24px; font-weight: 900; color: var(--navy); }
 .tile b small { font-size: 12px; color: var(--mute); margin-left: 2px; }
-.tile.ok b { color: var(--green); } .tile.ng b, .tile.warn b { color: var(--orange); } .tile.kari b { color: var(--blue); }
+.tile.ok b { color: var(--green); } .tile.ng b { color: var(--red); } .tile.warn b { color: var(--orange); } .tile.kari b { color: var(--blue); }
 
 /* 横棒グラフ */
 .hbars { display: grid; grid-template-columns: max-content minmax(120px, 1fr) max-content; gap: 6px 12px; align-items: center; }
@@ -342,6 +346,8 @@ table.brk th.pick { color: var(--red); }
 .hbox p { font-size: 13.5px; margin: 6px 0; }
 .hbox .close { margin-top: 18px; padding: 9px 22px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 800; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 95; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 13.5px; }
+
+.ksub { font-size: 12px; color: #6b7487; margin-top: 3px; line-height: 1.5; }
 
 </style>
 </head>
@@ -1153,6 +1159,19 @@ function hbars(items, avg) {
   return box;
 }
 
+// 3画面で共通の「上の段」：左に輪のグラフと主な数字、右に押せる数字（押すと下の表がその生徒に）
+// o = { title, sub, p, color, lines: [[ラベル, 数, 単位]], tilesTitle, tiles: [{ label, n, cls, on, onclick, title }] }
+function kpiRow(o) {
+  const left = h('div', { class: 'card' }, h('h3', null, o.title), o.sub ? h('div', { class: 'ksub', text: o.sub }) : null,
+    h('div', { class: 'kpi', style: 'margin-top:10px' }, ring(o.p, o.color || '#17824a', 104),
+      h('div', { class: 'kv' }, ...o.lines.map(([l, v, u]) => h('div', { class: 'kline' }, h('span', { class: 'kt', text: l }), h('span', { class: 'kb' }, v == null ? '－' : String(v), u ? h('small', { text: u }) : null))))));
+  const tiles = h('div', { class: 'tiles' }, ...o.tiles.map((t) => h('button', { type: 'button', class: 'tile ' + (t.cls || '') + (t.on ? ' on' : ''), title: t.title || null, onclick: t.onclick }, h('i', { text: t.label }), h('b', null, String(t.n), h('small', { text: t.unit || '人' })))));
+  const right = h('div', { class: 'card' }, h('h3', null, o.tilesTitle || '生徒を見る', h('small', { text: '押すと、下の表がその生徒に変わります' })), h('div', { style: 'margin-top:10px' }, tiles));
+  return h('div', { class: 'grid g-kpi2' }, left, right);
+}
+// 3画面で共通の「真ん中の段」：図を2つ横に
+const pair = (a, b) => h('div', { class: 'grid g-2' }, a, b);
+
 // 横棒を左右2列に分けて並べる（教室が多いとき）
 function hbars2(items, avg) {
   const half = Math.ceil(items.length / 2);
@@ -1304,21 +1323,16 @@ window.addEventListener('focus', idle);
     return h('span', { class: cls, title: on ? '左が基準点（前の学年の最高点）、右が今年度の最高点' : '受講していない科目' }, h('b', { text: (m[1] || '－') }), h('span', { text: m[2] === '○' ? '達成' : m[2] === '×' ? 'まだ' : on ? '' : '受講なし' }));
   };
 
-  /* ---- 上の集計 ---- */
+  /* ---- 上の段（3画面共通の形） ---- */
   function kpis() {
     const n = {};
-    Object.keys(LISTS).forEach((k) => { n[k] = rowsOf(k).length; });
-    const kbtn = (k, cls, label) => h('button', { type: 'button', class: 'kbtn ' + cls + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, label, h('b', { text: n[k] }), '人');
-    const card1 = h('div', { class: 'card kpi' }, ring(n.take_ok + n.take_ng ? n.take_ok / (n.take_ok + n.take_ng) : null, '#17824a'),
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '受講科目で過去最高（達成率）' }),
-        h('div', { class: 'kbtns' }, kbtn('take_ng', 'ng', '🔥 まだ'), kbtn('take_ok', 'ok', '🎉 達成'))));
-    const card2 = h('div', { class: 'card kpi' }, ring(n.all_ok + n.all_ng ? n.all_ok / (n.all_ok + n.all_ng) : null, '#3d7be0'),
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '全5科目で過去最高（達成率）' }),
-        h('div', { class: 'kbtns' }, kbtn('all_ng', 'ng', 'まだ'), kbtn('all_ok', 'ok', '達成'))));
-    const tile = (k, label, cls) => h('button', { type: 'button', class: 'tile ' + (cls || '') + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, h('i', { text: label }), h('b', null, String(n[k]), h('small', { text: '人' })));
-    const card3 = h('div', { class: 'card' }, h('h3', null, 'そのほか'),
-      h('div', { class: 'tiles', style: 'margin-top:8px' }, tile('known', '判定した在籍生'), tile('every', '全員'), tile('unknown', '受講科目不明', n.unknown ? 'warn' : ''), tile('na', '判定不可'), tile('missing', '登録漏れ', n.missing ? 'warn' : ''), tile('gone', '削除漏れ', n.gone ? 'warn' : '')));
-    return h('div', { class: 'grid', style: 'grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr)' }, card1, card2, card3);
+    Object.keys(LISTS).forEach((key) => { n[key] = rowsOf(key).length; });
+    const r1 = n.take_ok + n.take_ng, r2 = n.all_ok + n.all_ng;
+    const t = (key, label, cls) => ({ label, n: n[key], cls: cls || '', on: st.list === key, onclick: () => pick(key) });
+    return kpiRow({ title: '受講科目で過去最高', sub: '達成率（達成 ÷ 判定できた在籍生）', p: r1 ? n.take_ok / r1 : null,
+      lines: [['達成', n.take_ok, '人'], ['まだ', n.take_ng, '人'], ['全5科目での達成率', r2 ? Math.round((n.all_ok / r2) * 100) : null, '%']],
+      tiles: [t('take_ng', '🔥 受講科目でまだ', 'ng'), t('take_ok', '🎉 受講科目で達成', 'ok'), t('all_ng', '全5科目でまだ', 'ng'), t('all_ok', '全5科目で達成', 'ok'), t('known', '判定した在籍生'), t('every', '全員'),
+        t('unknown', '受講科目不明', n.unknown ? 'warn' : ''), t('na', '判定不可'), t('missing', '登録漏れ', n.missing ? 'warn' : ''), t('gone', '削除漏れ', n.gone ? 'warn' : '')] });
   }
   /* ---- グラフ：科目別・学年別の達成率、あと少しの生徒（選んだ教室の中だけ。教室同士は比べない） ---- */
   function charts() {
@@ -1347,7 +1361,7 @@ window.addEventListener('focus', idle);
         h('td', null, h('div', { class: 'ato' }, h('span', { class: 'atot' }, 'あと' + atoSum(r, false) + '点'), ...atoOf(r, false).map(([s, n]) => h('span', { text: s + ' ' + n })))))));
       c2.append(h('table', { class: 't', style: 'margin-top:6px' }, tb));
     }
-    return h('div', { class: 'grid g-2' }, c1, c2);
+    return pair(c1, c2);
   }
   /* ---- 一覧の表 ---- */
   function table() {
@@ -1527,6 +1541,17 @@ window.addEventListener('focus', idle);
     return out.sort((a, b) => b.pt - a.pt || GORDER[a.r.学年] - GORDER[b.r.学年]);
   }
 
+  /* ---- 上の段（3画面共通の形）：押せる数字＝並べ方（数学追加〜科目+1） ---- */
+  function kpis() {
+    const rows = pool(), norm = rows.filter((r) => !r.scoreOnly), so = rows.length - norm.length;
+    const any = norm.filter((r) => eligible(r).length).length;
+    const cnt = (s) => (s === 'plus1' ? any : norm.filter((r) => eligible(r).some((c) => c.科目 === s)).length);
+    const ok2 = norm.filter((r) => !eligible(r).some((c) => c.科目 === '数' || c.科目 === '英')).length;
+    return kpiRow({ title: '英語・数学が週2回以上そろっている', sub: '英数は週2回以上が基本。足りない生徒が一番の声かけ候補です（クラス生・Passion+生は数えない）', p: norm.length ? ok2 / norm.length : null,
+      lines: [['英数そろっている', norm.length ? ok2 + ' / ' + norm.length : null, '人'], ['英数が足りない', norm.length - ok2, '人'], ['ほかに追加できる科目がある', any, '人']],
+      tilesTitle: '並べ方を選ぶ',
+      tiles: MODES.map(([v, t]) => ({ label: t, n: cnt(v), cls: v === 'plus1' ? 'kari' : '', on: st.sort === v, onclick: () => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); } })) });
+  }
   /* ---- 上：学年×科目の候補の人数（選んだ教室の中だけ。押すと、その学年・その科目の一覧に） ---- */
   function heat() {
     const rows = pool().filter((r) => !r.scoreOnly);
@@ -1663,8 +1688,7 @@ window.addEventListener('focus', idle);
     server: 'pcKamoku', grades0: ['中3'],
     init(d) { st.rows = d.rows || []; st.classRooms = d.classRooms || []; },
     rooms, allText: () => '全教室',
-    controls: () => [h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), segOne(MODES, st.sort, (v) => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; render(); }, 'subj'))],
-    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), compare(), table()],
+    view: () => [kpis(), pair(heat(), scoreCard()), compare(), table()],
     stop() { st.rows = []; },
     help: () => [h('h2', { text: '科目追加候補の見方' }),
       h('h3', { text: '画面の使い方' }),
@@ -1833,26 +1857,19 @@ window.addEventListener('focus', idle);
   };
   const pick = (o) => { Object.assign(st, { list: 'every', band: null, wish: null }, o); st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); };
 
-  /* ---------- 上：分類の人数・県の決まり ---------- */
+  /* ---------- 上の段（3画面共通の形） ---------- */
   function topRow() {
     const rows = base(), R = rule(st.pref);
-    const tiles = h('div', { class: 'tiles' });
-    tiles.append(h('button', { type: 'button', class: 'tile' + (st.list === 'every' && !st.band && !st.wish ? ' on' : ''), onclick: () => pick({}) }, h('i', { text: '全員' }), h('b', null, String(rows.length), h('small', { text: '人' }))));
-    grades().forEach((g) => CATS[g].filter((c) => !(R.only3 && (c.k === 'more12' || c.k === 'more1'))).forEach((c) => {
-      const n = rows.filter((x) => x.c.cat === c.k).length;
-      tiles.append(h('button', { type: 'button', class: 'tile ' + c.cls + (st.list === c.k && !st.band ? ' on' : ''), onclick: () => pick({ list: c.k }) }, h('i', { text: (grades().length > 1 ? g + ' ' : '') + c.label }), h('b', null, String(n), h('small', { text: '人' }))));
-    }));
     const sc = rows.filter((x) => scoredCats().includes(x.c.cat) && x.c.total != null);
     const avg = sc.length ? Math.round(sc.reduce((p, x) => p + x.c.total, 0) / sc.length) : null;
-    const reached = sc.filter((x) => { const g = goalOf(x); return g.target !== '' && x.c.total >= Number(g.target); }).length;
-    const withGoal = sc.filter((x) => goalOf(x).target !== '').length;
-    const left = h('div', { class: 'card' }, h('h3', null, '内申点の状況', h('small', { text: st.pref + '・' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' })), h('div', { style: 'margin-top:10px' }, tiles),
-      grades().some((g) => st.noSheet.includes(g)) ? h('p', { class: 'miss', text: '選んだ学年のデータは、まだ読み込む設定になっていません。' }) : null);
-    const right = h('div', { class: 'card kpi' },
-      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '平均（確定・仮・見込み）' }), h('div', { class: 'kb' }, avg == null ? '－' : String(avg), h('small', { text: '/ ' + MAXOF(st.pref) + '点' })),
-        h('div', { class: 'kt', style: 'margin-top:10px', text: '第一志望の' + gw() + 'に届いている' }), h('div', { class: 'kb' }, withGoal ? String(reached) : '－', h('small', { text: withGoal ? '/ ' + withGoal + '人（' + pct(reached, withGoal) + '%）' : '' }))),
-      ring(withGoal ? reached / withGoal : null, '#17824a', 96));
-    return h('div', { class: 'grid g-3-2' }, left, right);
+    const wg = sc.filter((x) => goalOf(x).target !== ''), reached = wg.filter((x) => x.c.total >= Number(goalOf(x).target)).length;
+    const tiles = [{ label: '全員', n: rows.length, on: st.list === 'every' && !st.band && !st.wish, onclick: () => pick({}) }];
+    grades().forEach((g) => CATS[g].filter((c) => !(R.only3 && (c.k === 'more12' || c.k === 'more1'))).forEach((c) => {
+      tiles.push({ label: (grades().length > 1 ? g + ' ' : '') + c.label, n: rows.filter((x) => x.c.cat === c.k).length, cls: c.cls, on: st.list === c.k && !st.band && !st.wish, onclick: () => pick({ list: c.k }) });
+    }));
+    return kpiRow({ title: '第一志望の' + gw() + 'に届いている', sub: st.pref + '・' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点（' + [['①中1学年末', R.a], ['②中2学年末', R.a], ['③中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => n + ' ' + fullOf(w) + '点').join('＋') + '）' + (R.note ? '　' + R.note : ''), p: wg.length ? reached / wg.length : null,
+      lines: [['届いている', wg.length ? reached + ' / ' + wg.length : null, '人'], ['平均（確定・仮・見込み）', avg, '/ ' + MAXOF(st.pref) + '点']],
+      tiles });
   }
   /* ---------- 中：点数の分布・志望校別 ---------- */
   function charts() {
@@ -1893,7 +1910,7 @@ window.addEventListener('focus', idle);
     const c2 = h('div', { class: 'card' }, h('h3', null, '志望校別', h('small', { text: '第一志望校の' + gw() + 'に、今の合計が届いているか。押すとその学校の生徒' })),
       list.length ? h('div', { class: 'tscroll', style: 'max-height:250px;overflow:auto;margin-top:8px' }, wt) : h('div', { class: 'empty', text: gw() + 'のある志望校が入っている生徒はいません' }),
       noGoal > 0 ? h('p', { class: 'mini', text: gw() + 'がない志望校・志望校なし：' + noGoal + '人' }) : null);
-    return h('div', { class: 'grid g-2' }, c1, c2);
+    return pair(c1, c2);
   }
   /* ---------- 教室別の比較（一部のログインだけ。この県・選んだ学年の、見られる教室すべて） ---------- */
   function compare() {
@@ -2114,12 +2131,7 @@ window.addEventListener('focus', idle);
       return out;
     },
     view: () => {
-      const R = rule(st.pref);
-      const note = h('div', { class: 'card', style: 'margin-bottom:16px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center' },
-        h('b', { style: 'color:#123572', text: st.pref + '　' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' }),
-        ...[['① 中1学年末', R.a], ['② 中2学年末', R.a], ['③ 中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => h('span', { class: 'rtag' }, h('b', { style: 'color:#1b2436', text: n }), '（' + fullOf(w) + '点）' + how(w))),
-        R.note ? h('span', { class: 'rtag', text: R.note }) : null);
-      return [note, topRow(), charts(), compare(), table()];
+      return [topRow(), charts(), compare(), table()];
     },
     stop() { st.data = []; st.sim = {}; st.goal = {}; },
     help: () => [h('h2', { text: '内申点チェックの見方' }),
