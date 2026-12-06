@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>成績チェック（PC版2）</title>
+<style>
+:root {
+  --navy: #123572; --blue: #1f62c7; --blue2: #3d7be0; --sky: #e8f0fd; --sky2: #f4f8fe;
+  --red: #d92d24; --redbg: #fdecec; --green: #17824a; --greenbg: #e5f5ec; --greenon: #cfeedd;
+  --orange: #b85e00; --orangebg: #fff1df; --gray: #8a94a6; --graybg: #f1f3f7;
+  --ink: #1b2436; --mute: #667085; --line: #dfe6f1; --line2: #eef2f8; --bg: #f3f6fb; --card: #fff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", sans-serif; font-size: 14px; line-height: 1.5; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.num, td.n, .tnum { font-variant-numeric: tabular-nums; }
+
+/* ===== ログイン ===== */
+#gate { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(420px, 1fr); }
+.hero { position: relative; overflow: hidden; color: #fff; padding: 56px 64px 48px; display: flex; flex-direction: column;
+  background: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(150deg, #0b2350 0%, #123572 45%, #2468d0 100%); }
+.hero-top { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .08em; font-size: 14px; opacity: .85; margin: 0; }
+.hero-top i { display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: #e8382f; }
+.hero h1 { margin: 28px 0 0; font-size: clamp(48px, 5.4vw, 76px); line-height: 1.04; font-weight: 900; letter-spacing: -.02em; }
+.hero h1 b { display: block; color: #a8c9ff; }
+.hero h1 small { display: inline-block; margin-left: 14px; padding: 4px 14px; border-radius: 999px; background: #e8382f; color: #fff; font-size: 18px; letter-spacing: .04em; vertical-align: middle; }
+.hero .lead { margin: 18px 0 0; font-size: 18px; font-weight: 700; opacity: .9; max-width: 34em; line-height: 1.7; }
+.apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: auto 0 0; padding-top: 40px; max-width: 900px; }
+.apps div { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 18px; }
+.apps b { display: block; font-size: 18px; font-weight: 900; }
+.apps span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.65; opacity: .85; }
+.tentori { position: absolute; right: 48px; top: 44px; width: clamp(140px, 15vw, 210px); height: auto; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
+.side { background: var(--card); display: flex; align-items: center; justify-content: center; padding: 48px 56px; }
+.form { width: 100%; max-width: 380px; }
+.form h2 { margin: 0; font-size: 30px; font-weight: 900; color: var(--navy); }
+.gate-l { display: block; font-size: 14px; font-weight: 800; margin: 16px 0 0; color: var(--navy); }
+.gate-l input { display: block; width: 100%; margin-top: 7px; padding: 14px 16px; font-size: 16px; border: 2px solid var(--line); border-radius: 12px; background: #f8fbff; outline: none; }
+.gate-l input:focus { border-color: var(--blue); background: #fff; }
+#gate-ok { width: 100%; margin-top: 26px; padding: 15px; font-size: 17px; font-weight: 800; color: #fff; background: var(--blue); border: 0; border-radius: 14px; box-shadow: 0 4px 0 #154a9c; }
+#gate-ok:disabled { opacity: .6; }
+#gate-msg { color: var(--red); font-weight: 700; font-size: 14px; min-height: 21px; margin: 14px 0 0; }
+.gate-note { color: var(--mute); font-size: 12.5px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); line-height: 1.8; }
+@media (max-width: 900px) { #gate { grid-template-columns: 1fr; } .apps { grid-template-columns: 1fr; } }
+
+/* ===== 上の帯 ===== */
+#app { min-height: 100%; }
+header.top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 22px; padding: 0 24px; height: 56px; background: var(--navy); color: #fff; }
+.brand { margin: 0; font-weight: 900; font-size: 18px; white-space: nowrap; }
+.brand small { margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #e8382f; font-size: 11.5px; font-weight: 800; vertical-align: 2px; }
+nav.tabs { display: flex; gap: 4px; align-self: stretch; align-items: flex-end; }
+nav.tabs button { height: 44px; padding: 0 22px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: rgba(255,255,255,.75); font-weight: 800; font-size: 14.5px; white-space: nowrap; }
+nav.tabs button:hover { color: #fff; background: rgba(255,255,255,.08); }
+nav.tabs button[aria-selected="true"] { background: var(--bg); color: var(--navy); }
+.who { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12.5px; min-width: 0; }
+.who span { opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+.who button { flex: none; padding: 5px 13px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45); background: transparent; color: #fff; font-weight: 700; font-size: 12.5px; }
+.who button:hover { background: rgba(255,255,255,.12); }
+
+/* ===== 条件の帯 ===== */
+.filters { position: sticky; top: 56px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 24px; background: rgba(243,246,251,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.fgroup { display: flex; align-items: center; gap: 8px; }
+.flabel { font-size: 11.5px; font-weight: 800; color: var(--mute); letter-spacing: .04em; white-space: nowrap; }
+.seg { display: inline-flex; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 800; font-size: 13.5px; color: var(--mute); white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.seg button:hover { color: var(--navy); background: var(--sky2); }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.seg.subj button[aria-pressed="true"] { background: var(--navy); }
+.ghint { font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.ghint kbd { display: inline-block; padding: 0 5px; margin: 0 1px; border: 1px solid #c9d7ee; border-bottom-width: 2px; border-radius: 5px; background: #fff; font: inherit; font-size: 10.5px; font-weight: 800; color: var(--navy); }
+.search { position: relative; }
+.search input { width: 200px; padding: 7px 12px 7px 32px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; outline: none; font-size: 13.5px; }
+.search input:focus { border-color: var(--blue); }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--gray); }
+.fright { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.at { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.ibtn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 800; font-size: 13px; color: var(--navy); white-space: nowrap; }
+.ibtn:hover { border-color: var(--blue); }
+.ibtn svg { width: 15px; height: 15px; }
+select.sel { padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; font-size: 13.5px; color: var(--navy); }
+
+/* 教室の選択 */
+.rooms { position: relative; }
+.rooms-btn { min-width: 230px; max-width: 360px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 800; font-size: 13.5px; text-align: left; }
+.rooms-btn:hover, .rooms.open .rooms-btn { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(31,98,199,.12); }
+.rooms-btn svg { flex: none; width: 16px; height: 16px; color: var(--blue); }
+.rooms-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rooms-n { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 11.5px; }
+.rooms-pop { position: absolute; z-index: 60; left: 0; top: calc(100% + 6px); width: 460px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 36px rgba(18,53,114,.18); padding: 8px; }
+.rooms-head { padding: 4px 8px 8px; font-size: 12px; color: var(--mute); border-bottom: 1px solid var(--line2); margin-bottom: 6px; }
+.rooms-list { max-height: 380px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.rooms-list label { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rooms-list label:hover { background: var(--sky2); }
+.rooms-list label.on { background: var(--sky); color: var(--navy); }
+.rooms-list input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+.rooms-list .all { grid-column: 1 / -1; font-weight: 800; color: var(--navy); border-bottom: 1px solid var(--line2); border-radius: 8px 8px 0 0; margin-bottom: 4px; }
+.rooms-sec { grid-column: 1 / -1; padding: 8px 10px 2px; font-size: 11.5px; font-weight: 800; color: var(--gray); }
+
+/* ===== 本体 ===== */
+main { padding: 18px 24px 60px; max-width: 1800px; margin: 0 auto; }
+.loading { padding: 80px 0; text-align: center; color: var(--mute); font-weight: 700; }
+.loading i { display: inline-block; width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -6px; margin-right: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { margin: 20px 0; padding: 14px 18px; border-radius: 12px; background: var(--redbg); color: var(--red); font-weight: 700; }
+.grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.g-kpi { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.g-3-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 1200px) { .g-2, .g-3-2 { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; min-width: 0; }
+.card h3 { margin: 0 0 2px; font-size: 14.5px; font-weight: 900; color: var(--navy); display: flex; align-items: baseline; gap: 10px; }
+.card h3 small { font-size: 12px; font-weight: 600; color: var(--mute); }
+.card .sub { margin: 0 0 12px; font-size: 12px; color: var(--mute); }
+
+/* KPI */
+.kpi { display: flex; align-items: center; gap: 16px; }
+.kpi .ring { flex: none; }
+.kpi .kv { min-width: 0; flex: 1; }
+.kpi .kt { font-size: 12.5px; font-weight: 800; color: var(--mute); }
+.kpi .kb { font-size: 30px; font-weight: 900; color: var(--navy); line-height: 1.15; }
+.kpi .kb small { font-size: 14px; font-weight: 700; color: var(--mute); margin-left: 2px; }
+.kbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kbtn { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.kbtn b { font-size: 16px; }
+.kbtn:hover { border-color: var(--blue); }
+.kbtn.on { border-color: var(--blue); background: var(--sky); box-shadow: inset 0 0 0 1px var(--blue); }
+.kbtn.ok b { color: var(--green); } .kbtn.ng b { color: var(--red); } .kbtn.warn b { color: var(--orange); }
+.kbtn:disabled { opacity: .45; cursor: default; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tile { text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; }
+.tile:hover { border-color: var(--blue); }
+.tile.on { border-color: var(--blue); background: var(--sky); box-shadow: inset 0 0 0 1px var(--blue); }
+.tile i { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: var(--mute); }
+.tile b { font-size: 24px; font-weight: 900; color: var(--navy); }
+.tile b small { font-size: 12px; color: var(--mute); margin-left: 2px; }
+.tile.ok b { color: var(--green); } .tile.ng b, .tile.warn b { color: var(--orange); } .tile.kari b { color: var(--blue); }
+
+/* 横棒グラフ */
+.hbars { display: grid; grid-template-columns: max-content minmax(120px, 1fr) max-content; gap: 6px 12px; align-items: center; }
+.hbars .lab { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.hbars .lab.on { color: var(--blue); }
+.hbars .track { position: relative; height: 16px; background: var(--line2); border-radius: 4px; overflow: hidden; }
+.hbars .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue2); border-radius: 0 4px 4px 0; }
+.hbars .val { font-size: 12.5px; font-weight: 800; white-space: nowrap; color: var(--ink); }
+.hbars .val small { font-weight: 600; color: var(--mute); margin-left: 4px; }
+.hbars .row { display: contents; cursor: pointer; }
+.hbars .row:hover .track { outline: 2px solid rgba(31,98,199,.25); }
+.hbars .avgline { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--navy); opacity: .5; }
+
+/* ヒストグラム */
+.hist { display: flex; align-items: flex-end; gap: 4px; height: 190px; padding-top: 18px; border-bottom: 1.5px solid var(--line); }
+.hist button { flex: 1; min-width: 0; position: relative; height: 100%; border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
+.hist button .bar { background: var(--blue2); border-radius: 4px 4px 0 0; min-height: 0; transition: filter .1s; }
+.hist button:hover .bar { filter: brightness(.9); }
+.hist button.on .bar { background: var(--navy); }
+.hist button .c { position: absolute; left: 0; right: 0; font-size: 11.5px; font-weight: 800; text-align: center; color: var(--ink); }
+.hist button:disabled { cursor: default; }
+.hist-x { display: flex; gap: 4px; margin-top: 4px; }
+.hist-x span { flex: 1; min-width: 0; font-size: 10.5px; color: var(--mute); text-align: center; white-space: nowrap; overflow: hidden; }
+.hist-goals { position: relative; height: 0; }
+
+/* 表 */
+.tablecard { padding: 0; overflow: hidden; }
+.thead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.thead h2 { margin: 0; font-size: 17px; font-weight: 900; color: var(--navy); }
+.thead .cnt { font-size: 13px; font-weight: 800; color: var(--blue); background: var(--sky); padding: 2px 10px; border-radius: 999px; }
+.thead .note { font-size: 12.5px; color: var(--mute); flex: 1 1 300px; }
+.tscroll { overflow-x: auto; }
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table.t th { position: sticky; top: 0; background: #f7f9fd; color: var(--mute); font-size: 11.5px; font-weight: 800; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t th.sortable { cursor: pointer; user-select: none; }
+table.t th.sortable:hover { color: var(--navy); }
+table.t th .arr { margin-left: 3px; color: var(--blue); }
+table.t th.c, table.t td.c { text-align: center; }
+table.t th.r, table.t td.r { text-align: right; }
+table.t td { padding: 7px 10px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+table.t tbody tr { cursor: pointer; }
+table.t tbody tr:hover td { background: #f6f9ff; }
+table.t tbody tr.sel td { background: var(--sky); }
+table.t tr.grp td { background: #f7f9fd; font-weight: 900; color: var(--navy); cursor: default; padding: 10px; }
+table.t tr.grp td small { font-weight: 600; color: var(--mute); margin-left: 8px; }
+table.t tr.so td { background: #fbfbfd; }
+table.t tr.so:hover td { background: #f6f9ff; }
+.nm { font-weight: 800; font-size: 14px; white-space: nowrap; }
+.nm small { display: block; font-size: 11px; font-weight: 600; color: var(--mute); }
+.gtag { display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 11px; font-weight: 800; }
+.rtag { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.chip.ok { background: var(--greenbg); color: var(--green); }
+.chip.ng { background: var(--redbg); color: var(--red); }
+.chip.warn { background: var(--orangebg); color: var(--orange); }
+.chip.kari { background: var(--sky); color: var(--blue); }
+.chip.none { background: var(--graybg); color: var(--mute); }
+.more { display: block; width: calc(100% - 36px); margin: 14px 18px 18px; padding: 10px; border: 1.5px dashed var(--line); border-radius: 12px; background: #fff; font-weight: 800; color: var(--blue); }
+.empty { padding: 40px; text-align: center; color: var(--mute); font-weight: 700; }
+
+/* 過去最高の科目セル */
+.kc { display: inline-flex; flex-direction: column; align-items: center; min-width: 62px; padding: 3px 6px; border-radius: 8px; line-height: 1.25; }
+.kc b { font-size: 13.5px; font-weight: 900; }
+.kc span { font-size: 11px; color: var(--mute); }
+.kc.ok { background: var(--greenbg); } .kc.ok b { color: var(--green); }
+.kc.ng { background: var(--redbg); } .kc.ng b { color: var(--red); }
+.kc.off { opacity: .45; background: transparent; }
+.kc.na b { color: var(--gray); }
+.ato { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ato .atot { font-weight: 900; color: var(--red); font-size: 15px; margin-right: 4px; }
+.ato span { font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 6px; background: var(--redbg); color: var(--red); white-space: nowrap; }
+
+/* 科目追加のセル */
+.sc { display: inline-grid; grid-template-columns: auto auto; column-gap: 4px; align-items: baseline; min-width: 64px; padding: 3px 7px; border-radius: 8px; border: 2px solid transparent; line-height: 1.2; }
+.sc .v { font-size: 15px; font-weight: 900; }
+.sc .v.none { color: var(--gray); font-weight: 600; }
+.sc .v.bad { color: var(--red); }
+.sc .d { font-size: 10.5px; font-weight: 800; text-align: right; }
+.sc .d.dn { color: var(--red); } .sc .d.up { color: var(--green); } .sc .d.same { color: var(--gray); }
+.sc .g { grid-column: 1 / -1; font-size: 10.5px; color: var(--mute); }
+.sc .g b { color: var(--ink); } .sc .g b.low { color: var(--red); }
+.sc.on { background: var(--greenon); }
+.sc.t { border-color: var(--red); }
+.cur, .add { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 900; margin: 1px 2px 1px 0; white-space: nowrap; }
+.cur { background: var(--greenon); color: #0f5b33; }
+.cur.none { background: var(--graybg); color: var(--mute); }
+.add { background: #fff; color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
+.arrow { color: var(--gray); margin: 0 4px; font-weight: 900; }
+.sotag { font-size: 11.5px; font-weight: 800; color: var(--mute); }
+.ptv { display: flex; align-items: center; gap: 8px; }
+.ptv b { width: 30px; text-align: right; font-size: 16px; font-weight: 900; color: var(--navy); }
+.ptv .bar { width: 70px; height: 8px; background: var(--line2); border-radius: 4px; overflow: hidden; }
+.ptv .bar i { display: block; height: 100%; background: var(--red); border-radius: 0 4px 4px 0; opacity: .8; }
+.when { font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+.when.diff { color: var(--orange); font-weight: 800; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--mute); }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.sw.on { background: var(--greenon); } .sw.t { border: 2px solid var(--red); } .sw.bad { background: var(--red); width: 6px; border-radius: 3px; }
+
+/* 教室×科目のヒートマップ */
+table.heat { border-collapse: separate; border-spacing: 3px; font-size: 12.5px; width: 100%; }
+table.heat th { font-size: 11.5px; font-weight: 800; color: var(--mute); padding: 4px 6px; white-space: nowrap; }
+table.heat th.rl { text-align: left; }
+table.heat td { text-align: center; padding: 6px 4px; border-radius: 6px; font-weight: 800; cursor: pointer; min-width: 52px; }
+table.heat td.rl { text-align: left; background: transparent; cursor: default; font-weight: 700; color: var(--ink); white-space: nowrap; }
+table.heat td.z { color: var(--gray); font-weight: 600; }
+table.heat td:not(.rl):hover { outline: 2px solid var(--navy); }
+table.heat td.on { outline: 2.5px solid var(--red); }
+table.heat tr.tot td { border-top: 2px solid var(--line); }
+
+/* 内申点 */
+.tot { display: flex; align-items: center; gap: 10px; }
+.tot b { font-size: 18px; font-weight: 900; color: var(--navy); min-width: 34px; text-align: right; }
+.tot small { color: var(--mute); font-size: 11px; }
+.meter { position: relative; width: 120px; height: 8px; background: var(--line2); border-radius: 4px; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--blue2); }
+.meter i.max { background: #c8dafa; }
+.meter u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--red); }
+.pt3 { display: inline-flex; gap: 4px; }
+.pt3 span { min-width: 40px; text-align: center; padding: 2px 6px; border-radius: 6px; background: var(--graybg); font-size: 12px; font-weight: 800; }
+.pt3 span.kari { background: var(--sky); color: var(--blue); }
+.pt3 span.none { color: var(--gray); font-weight: 600; }
+.wish { font-size: 12px; white-space: nowrap; }
+.wish i { font-style: normal; color: var(--mute); }
+.gap { font-weight: 900; white-space: nowrap; }
+.gap.ok { color: var(--green); } .gap.ng { color: var(--red); }
+.miss { color: var(--orange); font-weight: 700; font-size: 12px; }
+table.wt td { cursor: pointer; }
+.pbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line2); min-width: 90px; }
+.pbar i { display: block; height: 100%; }
+.pbar i.a { background: var(--green); } .pbar i.b { background: #f2b8b5; }
+
+/* 右から出る詳しい画面 */
+#shade { position: fixed; inset: 0; z-index: 70; background: rgba(15,27,50,.28); }
+#drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 71; width: min(820px, 64vw); background: var(--bg); box-shadow: -12px 0 40px rgba(15,27,50,.22); display: flex; flex-direction: column; }
+.dhead { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+.dhead h2 { margin: 0; font-size: 20px; font-weight: 900; }
+.dhead .x { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 18px; line-height: 1; color: var(--mute); }
+.dhead .x:hover { border-color: var(--blue); color: var(--navy); }
+.dnav { display: flex; gap: 6px; }
+.dbody { flex: 1; overflow: auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
+.dsub { color: var(--mute); font-size: 13px; }
+.bigs { display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; }
+.big b { font-size: 40px; font-weight: 900; color: var(--navy); line-height: 1; }
+.big small { font-size: 15px; color: var(--mute); font-weight: 700; margin-left: 4px; }
+.big i { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: var(--mute); margin-bottom: 4px; }
+.gauge { position: relative; height: 30px; margin: 26px 0 26px; }
+.gauge .tr { position: absolute; inset: 9px 0; background: var(--line2); border-radius: 6px; }
+.gauge .mx { position: absolute; top: 9px; bottom: 9px; left: 0; background: #d4e3fb; border-radius: 6px; }
+.gauge .now { position: absolute; top: 9px; bottom: 9px; left: 0; background: var(--blue); border-radius: 6px; }
+.gauge .tg { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--red); border-radius: 2px; }
+.gauge .tg span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 800; color: var(--red); }
+.gauge .ax { position: absolute; top: 100%; font-size: 10.5px; color: var(--mute); transform: translateX(-50%); margin-top: 2px; white-space: nowrap; }
+table.gt { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.gt th, table.gt td { border: 1px solid var(--line); padding: 5px 6px; text-align: center; }
+table.gt th { background: #f7f9fd; font-size: 12px; color: var(--mute); }
+table.gt th.l { text-align: left; white-space: nowrap; }
+table.gt td.none { color: var(--gray); }
+table.gt td.g1, table.gt td.g2 { color: var(--red); font-weight: 800; }
+table.gt td.g5 { color: var(--green); font-weight: 800; }
+table.sim { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.sim th, table.sim td { padding: 4px 6px; border-bottom: 1px solid var(--line2); text-align: center; }
+table.sim th { font-size: 12px; color: var(--mute); }
+table.sim th.l, table.sim td.l { text-align: left; font-weight: 800; }
+table.sim tr.gapr td { border-top: 2px solid var(--line); }
+.pk { display: inline-flex; gap: 2px; }
+.pk button { width: 26px; height: 26px; border: 1.5px solid var(--line); background: #fff; border-radius: 6px; font-weight: 800; font-size: 12.5px; color: var(--mute); padding: 0; }
+.pk button:hover { border-color: var(--blue); color: var(--navy); }
+.pk button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pk button.chg[aria-pressed="true"] { background: #e8382f; border-color: #e8382f; }
+.goalrow { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.goalrow label { font-size: 12px; font-weight: 800; color: var(--mute); display: flex; flex-direction: column; gap: 4px; }
+.goalrow select, .goalrow input { padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; min-width: 120px; }
+.goalmsg { font-size: 16px; font-weight: 900; margin: 6px 0 0; }
+.goalmsg.ok { color: var(--green); } .goalmsg.ng { color: var(--red); }
+.mini { font-size: 12.5px; color: var(--mute); margin: 4px 0 0; }
+.reset { padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 800; color: var(--blue); font-size: 12.5px; }
+table.brk { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.brk th, table.brk td { padding: 6px 8px; border-bottom: 1px solid var(--line2); text-align: right; }
+table.brk th:first-child, table.brk td:first-child { text-align: left; }
+table.brk th { font-size: 12px; color: var(--mute); }
+table.brk tr.sum td { font-weight: 900; font-size: 15px; color: var(--navy); border-top: 2px solid var(--line); }
+table.brk td.neg { color: var(--green); }
+table.brk th.pick { color: var(--red); }
+.why { margin: 0; padding-left: 18px; font-size: 13px; }
+.dumb { display: grid; grid-template-columns: 40px 1fr 160px; gap: 8px 12px; align-items: center; }
+.dumb .s { font-weight: 900; font-size: 15px; }
+.dumb .s.off { color: var(--gray); }
+.dumb .ln { position: relative; height: 24px; }
+.dumb .ln .ax { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line2); }
+.dumb .ln .seg2 { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
+.dumb .ln .b { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 3px solid var(--gray); }
+.dumb .ln .n { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; }
+.dumb .t { font-size: 12.5px; }
+.dumb .t b { font-size: 14px; }
+
+/* 見方 */
+#help { position: fixed; inset: 0; z-index: 90; background: rgba(15,27,50,.4); display: flex; align-items: center; justify-content: center; padding: 30px; }
+.hbox { background: #fff; border-radius: 18px; max-width: 760px; width: 100%; max-height: 86vh; overflow: auto; padding: 24px 28px; }
+.hbox h2 { margin: 0 0 8px; color: var(--navy); font-size: 20px; }
+.hbox h3 { margin: 18px 0 6px; color: var(--navy); font-size: 15px; }
+.hbox ul { margin: 0; padding-left: 20px; } .hbox li { margin: 4px 0; font-size: 13.5px; }
+.hbox p { font-size: 13.5px; margin: 6px 0; }
+.hbox .close { margin-top: 18px; padding: 9px 22px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 800; }
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 95; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 13.5px; }
+
+</style>
+</head>
+<body>
+<div id="gate">
+  <section class="hero">
+    <p class="hero-top"><i></i>東セミ 教務・教室の先生用</p>
+    <img class="tentori" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXIAAAFACAYAAAChlvevAAAACXBIWXMAAAsTAAALEwEAmpwYAAAKTWlDQ1BQaG90b3Nob3AgSUNDIHByb2ZpbGUAAHjanVN3WJP3Fj7f92UPVkLY8LGXbIEAIiOsCMgQWaIQkgBhhBASQMWFiApWFBURnEhVxILVCkidiOKgKLhnQYqIWotVXDjuH9yntX167+3t+9f7vOec5/zOec8PgBESJpHmomoAOVKFPDrYH49PSMTJvYACFUjgBCAQ5svCZwXFAADwA3l4fnSwP/wBr28AAgBw1S4kEsfh/4O6UCZXACCRAOAiEucLAZBSAMguVMgUAMgYALBTs2QKAJQAAGx5fEIiAKoNAOz0ST4FANipk9wXANiiHKkIAI0BAJkoRyQCQLsAYFWBUiwCwMIAoKxAIi4EwK4BgFm2MkcCgL0FAHaOWJAPQGAAgJlCLMwAIDgCAEMeE80DIEwDoDDSv+CpX3CFuEgBAMDLlc2XS9IzFLiV0Bp38vDg4iHiwmyxQmEXKRBmCeQinJebIxNI5wNMzgwAABr50cH+OD+Q5+bk4eZm52zv9MWi/mvwbyI+IfHf/ryMAgQAEE7P79pf5eXWA3DHAbB1v2upWwDaVgBo3/ldM9sJoFoK0Hr5i3k4/EAenqFQyDwdHAoLC+0lYqG9MOOLPv8z4W/gi372/EAe/tt68ABxmkCZrcCjg/1xYW52rlKO58sEQjFu9+cj/seFf/2OKdHiNLFcLBWK8ViJuFAiTcd5uVKRRCHJleIS6X8y8R+W/QmTdw0ArIZPwE62B7XLbMB+7gECiw5Y0nYAQH7zLYwaC5EAEGc0Mnn3AACTv/mPQCsBAM2XpOMAALzoGFyolBdMxggAAESggSqwQQcMwRSswA6cwR28wBcCYQZEQAwkwDwQQgbkgBwKoRiWQRlUwDrYBLWwAxqgEZrhELTBMTgN5+ASXIHrcBcGYBiewhi8hgkEQcgIE2EhOogRYo7YIs4IF5mOBCJhSDSSgKQg6YgUUSLFyHKkAqlCapFdSCPyLXIUOY1cQPqQ28ggMor8irxHMZSBslED1AJ1QLmoHxqKxqBz0XQ0D12AlqJr0Rq0Hj2AtqKn0UvodXQAfYqOY4DRMQ5mjNlhXIyHRWCJWBomxxZj5Vg1Vo81Yx1YN3YVG8CeYe8IJAKLgBPsCF6EEMJsgpCQR1hMWEOoJewjtBK6CFcJg4Qxwicik6hPtCV6EvnEeGI6sZBYRqwm7iEeIZ4lXicOE1+TSCQOyZLkTgohJZAySQtJa0jbSC2kU6Q+0hBpnEwm65Btyd7kCLKArCCXkbeQD5BPkvvJw+S3FDrFiOJMCaIkUqSUEko1ZT/lBKWfMkKZoKpRzame1AiqiDqfWkltoHZQL1OHqRM0dZolzZsWQ8ukLaPV0JppZ2n3aC/pdLoJ3YMeRZfQl9Jr6Afp5+mD9HcMDYYNg8dIYigZaxl7GacYtxkvmUymBdOXmchUMNcyG5lnmA+Yb1VYKvYqfBWRyhKVOpVWlX6V56pUVXNVP9V5qgtUq1UPq15WfaZGVbNQ46kJ1Bar1akdVbupNq7OUndSj1DPUV+jvl/9gvpjDbKGhUaghkijVGO3xhmNIRbGMmXxWELWclYD6yxrmE1iW7L57Ex2Bfsbdi97TFNDc6pmrGaRZp3mcc0BDsax4PA52ZxKziHODc57LQMtPy2x1mqtZq1+rTfaetq+2mLtcu0W7eva73VwnUCdLJ31Om0693UJuja6UbqFutt1z+o+02PreekJ9cr1Dund0Uf1bfSj9Rfq79bv0R83MDQINpAZbDE4Y/DMkGPoa5hpuNHwhOGoEctoupHEaKPRSaMnuCbuh2fjNXgXPmasbxxirDTeZdxrPGFiaTLbpMSkxeS+Kc2Ua5pmutG003TMzMgs3KzYrMnsjjnVnGueYb7ZvNv8jYWlRZzFSos2i8eW2pZ8ywWWTZb3rJhWPlZ5VvVW16xJ1lzrLOtt1ldsUBtXmwybOpvLtqitm63Edptt3xTiFI8p0in1U27aMez87ArsmuwG7Tn2YfYl9m32zx3MHBId1jt0O3xydHXMdmxwvOuk4TTDqcSpw+lXZxtnoXOd8zUXpkuQyxKXdpcXU22niqdun3rLleUa7rrStdP1o5u7m9yt2W3U3cw9xX2r+00umxvJXcM970H08PdY4nHM452nm6fC85DnL152Xlle+70eT7OcJp7WMG3I28Rb4L3Le2A6Pj1l+s7pAz7GPgKfep+Hvqa+It89viN+1n6Zfgf8nvs7+sv9j/i/4XnyFvFOBWABwQHlAb2BGoGzA2sDHwSZBKUHNQWNBbsGLww+FUIMCQ1ZH3KTb8AX8hv5YzPcZyya0RXKCJ0VWhv6MMwmTB7WEY6GzwjfEH5vpvlM6cy2CIjgR2yIuB9pGZkX+X0UKSoyqi7qUbRTdHF09yzWrORZ+2e9jvGPqYy5O9tqtnJ2Z6xqbFJsY+ybuIC4qriBeIf4RfGXEnQTJAntieTE2MQ9ieNzAudsmjOc5JpUlnRjruXcorkX5unOy553PFk1WZB8OIWYEpeyP+WDIEJQLxhP5aduTR0T8oSbhU9FvqKNolGxt7hKPJLmnVaV9jjdO31D+miGT0Z1xjMJT1IreZEZkrkj801WRNberM/ZcdktOZSclJyjUg1plrQr1zC3KLdPZisrkw3keeZtyhuTh8r35CP5c/PbFWyFTNGjtFKuUA4WTC+oK3hbGFt4uEi9SFrUM99m/ur5IwuCFny9kLBQuLCz2Lh4WfHgIr9FuxYji1MXdy4xXVK6ZHhp8NJ9y2jLspb9UOJYUlXyannc8o5Sg9KlpUMrglc0lamUycturvRauWMVYZVkVe9ql9VbVn8qF5VfrHCsqK74sEa45uJXTl/VfPV5bdra3kq3yu3rSOuk626s91m/r0q9akHV0IbwDa0b8Y3lG19tSt50oXpq9Y7NtM3KzQM1YTXtW8y2rNvyoTaj9nqdf13LVv2tq7e+2Sba1r/dd3vzDoMdFTve75TsvLUreFdrvUV99W7S7oLdjxpiG7q/5n7duEd3T8Wej3ulewf2Re/ranRvbNyvv7+yCW1SNo0eSDpw5ZuAb9qb7Zp3tXBaKg7CQeXBJ9+mfHvjUOihzsPcw83fmX+39QjrSHkr0jq/dawto22gPaG97+iMo50dXh1Hvrf/fu8x42N1xzWPV56gnSg98fnkgpPjp2Snnp1OPz3Umdx590z8mWtdUV29Z0PPnj8XdO5Mt1/3yfPe549d8Lxw9CL3Ytslt0utPa49R35w/eFIr1tv62X3y+1XPK509E3rO9Hv03/6asDVc9f41y5dn3m978bsG7duJt0cuCW69fh29u0XdwruTNxdeo94r/y+2v3qB/oP6n+0/rFlwG3g+GDAYM/DWQ/vDgmHnv6U/9OH4dJHzEfVI0YjjY+dHx8bDRq98mTOk+GnsqcTz8p+Vv9563Or59/94vtLz1j82PAL+YvPv655qfNy76uprzrHI8cfvM55PfGm/K3O233vuO+638e9H5ko/ED+UPPR+mPHp9BP9z7nfP78L/eE8/sl0p8zAAAAIGNIUk0AAHolAACAgwAA+f8AAIDpAAB1MAAA6mAAADqYAAAXb5JfxUYAAIdWSURBVHja7L15fFTl3T58ncxM9sxMkLBlIbKIMRGiINEEa6Skgi0IpAo+vJbw/goubWOsAn1axIrYFrAV01Yq9H0J7ctT0AZQK8GGB0I10Shq0ISIoAZCAAnIzGTPLOf948w9OTNz1tmT3Nfnk0+SWc6cOct1X/d1fxeGZVlQUFBQUAxeRNFDQEFBQUGJnIKCgoKCEjkFBQUFBSVyCgoKCkrkFBQUFBSUyCkoKCgoKJFTUFBQUFAip6CgoKBETkFBQUFBiZyCgoKCghI5BQUFBQUlcgoKCgpK5BQUFBQUlMgpKCgoKCiRU1BQUFBQIqegoKCgRE5BQUFBQYmcgoKCgoISOQUFBQWFJ7Sh/DCGYegRp3CBZdlMAJke10gNPTIUQ/BaHzpETjGsCbsQwDQAuc4fo8wFXwOgAcAxADUMw5jokaSgEBHJwR4pqCIf1uS9EMByJ3F7oe9cG3rPnXd7zDArT2yTBwDsYhjmAD26FFSRUyKnCO4FW+Ik70L+4+Z362F+px7md+vRd9abwN2miQY9EqZmwTArD9f9oAgJN2fxn24B8CzDMBX0aFNQIqdEThF4An8GTs/bZrbg238dxtW3qnH1X9V+bTs2Iw2jli3G6GXFiMlIJQ/XAHiCYZgGevQpKJFTIqcIIIH3nWvDud+W4+q/qmEzWwL+eaOXFeP63/0KWoOePPQswzC/pmeCghI5JXIK9RdmIYAX4fS/CYF/s7sy6J+tNeiR8d+lGPdYCXnoAIAVdEGUghI5JXIK9wtvITive6HzoRZwdsZLzsfLQk3gnjDcmYes/9lG1HkDgLspmVNQIqdETsFddDsBlMi97sLLFTj32/KgWChKEZuRhqx/bCMLopTMKSiRUyKnYFn2RQBlNrMF535bjsu798FmtiA2Iw0Z/12KUcsWo+uzZnzxyBp0fdYcEfusNehx88HdlMwpKJFTIqdgWTYXwCcA8EnBfEGiNtyZh65PmwOmwg13DsSN+7NdTzJnGOYWekYpKJFTIh+OF9tRAIXnfluOc78tD/j2E27OwnU/KILhzjwk3JzFjzxxwWa2uOLNyWxADZnfUvsmCVGsYBhmBT2rFJTIKZEPtYvJiIH0+FwABo//YTNbcDynMGCKWyQGnI8a3t+FnqR+efc+VT58ws1ZuPngbjJIPMEwzFZ65ikokVMiH4wXTSa4aJPxnkQtBeKLX3i5IiAETjx1HkzgQgVfd9ofLSL7XgjgPud3gM1swelH1ypOLLruB0XI+p9t5N+7aSEuCkrklMgHm+J+Bs7QQCGY363nfr9TL/i/v9Aa9Jjwu3WeBC6kwk0AToAriFUjMSDtJEr9wssV+OoXGxXtR8Z/lyLjv0vJ4HE9XfykoEROiXywXCxHCeld3r0PnZ+ddC1YBoqo5Uh81LLFbt43qZtCbA8hX9yJBqdSP+CZds+ybBm45CNc3r0PXzy6RtH+3HxwNynCVcMwzN30CqGgRE6JPNIvlBIAO21mCz67d1nEhAYKwXBnHmIz0pBwc5arOJYHWsBZMC8R+8UZUXMUgFEpmWsNesxorCGDB03lp6BETok84i+UrwFknn50bViyLP3FdT8oclU79FgUrXGScA2fzJVG1hjuzMPNb+0m/95Ci2xRUCKnRB7JFwoLAO/qJw3675JwcxZSH1uBET+Yw7diagA8C27hdj8ANP/Xo4oWQHl+eYuTzE30iqGgRE6JnBJ5CKA16DHusRKMe6zEk9Ab4Mw+VWoj3VL7JkkWovHlFJTIKZFTIo8AQjc5lTm6PmvGZ/cuk40z94gvX0Q7DVEMJSKPood4yKABAL+065ABiW8/nlNIrBQjn6An/G6d7Da6Pmvme+o7naGaFBRDApTIhw6eBYAJv1uH0cuKh+QXtJktaP6vR9H8X4+6KXCSOSqHCy9XkLh5I7j4dAqKIQFqrQyt6Zur/GzXZ80wv1MPrUGPmPGpiM1Ig8aQFLTQRNLswdPi6PqMK4Ql16fTl8/L+sc2V+iizWxBQ8EC2c+IzUhDbu0b1GKhCPW9SYmcQtUFUwYuu9PoqWaDGV/OiwyRtTi6Pm1G52cnYX6n3u/9GfdYicta6fqsGZ8UzFfznhbQKBYKSuSUyCP4wil02geZaklca9CLLh4m3JzltR2PTj1bAZh5T9/l/J3rObgAXIch8zv1fjVpTrg5Czf94y+IyUiF0vhyXhTLVoZhnqBXDAUlckrkEWuzqCVxQoo2swVf/WKjK7U/4eYsTNi0DoZZebj6r2rX9khpWidkQ/ucA0wugGngyglk8kn9m92VuPByherqi3yrRayWuuf3vKX2TfIvLaxFQYmcEnlE2isvqiXx635QhMnbNknVQ5GCTynwzmzNQgCPE1K3mS248HKFT4Q+4XfrYLgzT5HFwrODaCMKCkrklMgj7qK5BsCoNPMRAEYvK8bkbZtcyhrAWXBNloliboGz/omHkjaBK3TVEoD9LgTn7xcShf7VLzaqtlxGLyuGxpAkW47XoxEFrcVCQYmcEnnEXDCFAI4qXfgTIPGwe8aehH559z589YuNqtR5ws1Z6DvXJvseXi0WE7iFzxZ6FVEMNiKnceRDFEpJz4PEV0TCwh/DMKTs7BMATKOWLeYvTioCCXuUg/mden6S0Yv0yqEYjKBEPowhQOIVkbR/zjZtdwNoiMlIxS21bwYlc/XrXzxPSH+hczZAQUGJnCKsaCHWgtSiZaSTOI/MyULkVoBbzLxh22ZfF2QF0XvuPN9PpxmfFJTIKcJOfC0AakjLtcFM4h7f6wkAi+C0Wm4+uFuV1SKHc78tR9+5NgDIZFn21/RKohhU9z1d7Bx64DdgML9bj8u796H33HloDXpc9/0ifj/NQUHiAt9tJ4BctU2Z5eCx8En7fCo/J0ZwuQGFHk+ZwIV21tBjRKNWKHwnvP3gJdx4YNCRuAdxvAhnXRml2ZxKkPU/20iCE61bLn8eCsHF/y9U8PIDGOjJahqGx4oSOYVfhFcCLk3e6Hz4mJOkWobA9ysDrymz2hBFIcRmpGFGo0tA0oxPcZHwIl+BNzc1ormxEefPt7pel5aWjqycHGRl53iq9JeGW8w+JXIKCukbZCE4q8WotMmEHHgZnyQMkkJg8LRYzKjYsR379u7B+dZW0ffo9QYUzZuHxQ8sRV5+Pnm4wTkrbKBETomcgsLNRgpElUetQY8ZjTUkMmbQWlBBOM6uMskVO7aj/IUtsFjMqraRl1+AdRueIyrdBOCJ4XB8KZFTUCi7UYzgFngDsgjKi+xpYRjmenp8ORK3WMxY+3gpqg9V+bwtvd6AdRuew+IlS8lDQ74uPCVyCgofVePpR9fim92VPm+Ll006rOuw8El82eJFaG5qDMh2N28tJ2RuArce0UCJnBI5BQW5aX4NrlYLLrxcga9+sdGn7dBwRIBl2RIAOwNN4gTbdu5C0dx5wBCvQElrrVBQqBcMvwawAuC6Ad2wbbNP2zG/U8/v8fnMMCTxXDgXNp9f/3TASRwA1j5eSnz2XOegQUEVOQWFGxEVglsE9TmixaMBxfXDqToiy7KfAMit2LEdG9evk339OKMdd9/Yj6RYFh29DI636HDqklb2fcVLlmLT1nJgCK9HUGuFgsJ/VXmUkLnS0r583LBtM8mGJSSe6fxdA2DXUIy6IGGGba2tmD9ntmx0yuq5nVh2e4/X48dbdPhLTQKOt+gk33/sg4+Qmp4ODNHYfWqtUFD4Jx4awMUsu9rWSeFjjQ3/E92L8thu/FvXj26G5WeNZsI9U7YQwE6WZfc7o2aGCukY4bSS1pSVSpJ4UiyLvY9cEyRxAJiRacVfS0xYkNsr+Zm8KJj76FVLiZyCQoiUCm1mi2Qa/8caGx6L73AROCH09XFdaGg7iwsvV+Dqv6rxScF8vKufhPfTb8XpR9e6yt9iaNUyLwNgrK+rQ31dreQLX1xqxpQxNtkNbljYgRmZViVEXkivWh8EC7VWKIY4iZcBeMb8bj0+u3eZ6Gs/19jxu9gu0ed/HjsaU696q86Em7Nw88HdJHlo0NsCLMtmAvgaAApnTpfM2BSzU8Rw9PMYPLFHvPzwmYuXCU8wQ/BapIqcgkINebMsW8Ky7H4A1xCAaJN4lsGkb7sFn+v6rBmXd+8bSrZACQDZtPsZmVZVJM69p1/yeRIV41zXoFABLT0EFENEeS90EulCzyn74UNVaH3r33hMYhsZDnFNc6tdi3hWXCRefauadC7KHQLH8XEAqHx1r+RrV8/tVL39pFgW44x2XDBpBJ+3DEQUGelVTYmcgpI3Dh+qQnVVldtC3WPQS6puUSK36YbLYV0IBd74gtxeRb64EMYZHaJE7nF+FzoHxrsEnm4BcAJcSdwWejdQIqcY4uTtL0ayUbjVLn2bXPf9IvJnJsuyuYM41fxxANj36h7JFz1S2B3s/Tiq8HUvsixbA66EQg0lcgoKSt6IZxl0M6yHGpe/RTZVv4E187+L1PT0TACfsCz7hLNx9GA6zrkAci0WMyr37pFU4+OM9qDvT3NTI8jMwGJxT+LKys5GXn4BSe0vBFDIsuwBcJUqTZTIKSiGMHmfi7IjwyE+rV9wvR3jZ3Yhd6IVu6rjceh4LGbJ2Crnoux46/138c6c2Sh9ajVKVq4iSvE+J7EMlqn/cgA4XCVd1VDtAqcnLpjE1yIsFjPKf79FdqG1vq4WFTu2Q683oGTVKpSsXAW93rDQSeh3D5ca53zQ8EOKYaO8f9GbgBvt4kQ+uuwCYicPENUH/0nE6L2jJbf515gevKsdiI/Oyy/A5q3lJEvR5Jz2bx0Ex/9rAJnz58wWrakyZYwNex+55tfn5P46RfQ5vd7g0/lNS0/Hpq1/JE0rTIjAGuc0/JBiSJO3R6jgTkLi1YeqsLasFLdOmYxHVyxH5d49AfW+lWDy5VjZ13yssXmpxflzZqNix3aAi754kWXZo8747Ei2VTLbWlslC2P5q8bl0vR9Pb/nW1uxrHgh9nGWkBFctm0utVYoKAax8hbCrOw+jLsYDbSKK/L+89Fuirz70wRZEvf01AkhbVy/DtWHqrBtZwX0ekMhOO88UtX5QjIISeHuG/v8+hAlBbT8wZqyUgAgNc6Psix7y3CJaqFETjGkybsgux+zsvuQGMfCfFALU6u4ymZ7Bki+93QcbFelb493ddIJLvV1tSi8bQY2vVSOornziDq/C5G3KHcfORdSJJ4U6589EGwiJ2SeZDCQ470TwLDouUqJnGJIk7ev6Ho/SfL5bob1slXE7IJHVyxH0dx52PRSOX9RbkUktDdznqdceSLv9/uzjn4eE5LvtPbxUuR9eBx6vaGQZdmFQ72NHCVyCkrePDi6B5aMuk9I2yrxU7uQy1rR8KWyZKHqQ1Wod1fn+yMkZK6Qmz3UBd1W6ehVF+xA6pvPyLQiKdbh2s7u9+Mkk4osFjOeX/80qXH+DABK5BQUkUjeuROtuGd6ryry1qVKk1H/+WgAQOf7SXD0SMcBjL7bghcn9+Cf78ZhV3UCOnvkSSpC1fldAFD/nrg/PmWMzW9b5Y2GWMWvHWe045HCbsHStzMyrViQ24sthxIlt1m5dw9+teE56PWG3EGepEWJnGJokfekcTbcM6MXs7L7MSZZfVJKVLxD8vnO3ihc/FKHVBk1rr3O5loU/eGsHszK7semV5NUq/NtO3chLz8/3OpcVpEHwlZR6o8/UtiNRwq7JF+TFMtiw8IO2QFi3969JK5/IZw16SmRU1DyHoTkrQZnLmhR/pdkvNwtb6vwMSbZjhcfNuGf78bhz28kKvosi8WMZcULUbJyFUqfWk3Uea5TndeE8NTmckQursjlqhYGAlPG2LBhYYeqGi6r53bieItO1Gapr6slRH4XtVYoKHkPEfJ+7ystJkg8n+GQr6sCAEl3C4vmH87qQe4EKza9moQzF5TdWhU7tuPwoSqS0JIJLmxuK7hEIlOQz6+sGid2hr/g0vqFZywLcnuxem6navsmKZbFI4XdWH8gSYTI69wGK0rkFJS8B7Hy7uxhsOnVJLzbFIMKKaXNMvieNVpyW9FpfdBeZ5P8HjvKrmFXdQIqquMV7R9JaOGp8zIAC0OgzgsBSCYBBYLEiWVy9PMYrwVPtc0pvG2fPgBJorMeJ4yUyCmGC4Hzyds4VGyTzh4GT7xiVKyQpWqxAACmdSnazvKiLhRk9/mkzrft3IWs7JxQqPNpckTua7laIUW+95Fr2P1+HE5d0mKc0Y4Fub1+DxT+LsJSIqeg5B2h5A2WR+LblZO4EpS9r8X/czejKFLGV3U+31mAq/TJ1QDXqm4hy7KLghB5kQkAJxuDT+SEzH1pSCEFtSGNlMgphjR5Nzc1onLvHuzbu3dQkzcfuw4neJG4XAVEKXysseFyL/D0LgNefES5QCbq/Oldely6puyzy1/YguqqKmx+qZyoc5Li/+sAHrXcUCnyYOF4i7gVlsYVLgO4RhSUyCmGNnkfPlQlWTZ0MJE3QcNXOvzz3Tivx89FOXwncmeVw4avdDh0PBZzp/cCjPLjQdS50H4Jobmp0VOdP8Mrj9vg5zUhS+KDgcjfaBDPFs3KzqFETkHJe7CRNx+VImT5b12/aA/O2Iw09J47L/g+z5T8XdXxHJGzUEzmiXEsfrKgEwU5fdi0N8lXdZ4bIHWeCbj1yRx0JH7BpJFM+8/LLyB/HqNETkHJe5CQN8Glaxq82yR8g5+LsuN3sd3YnDLFRdpagx4Z/12K635QhE8K5sMmQG7/1vW7VToknzEru29g/xQSeu4Eq8/qfN2GjSQ22l91ngtIZ3SGohOQP9hySDre39lBCKAp+hSUvAcHefPxbpN0COFtD96PGVvL0XeuDTazBQk3Z7meu/ngbnz1i40wv1PvUuIHdH34t0Clw9qmaI7I+fscZHVOyuM6m1fkgots8aU87nhOkZslFHnkEvnRz2Nk1bizuUfLcOgYRImckvfgIW+5550keuIr8VR5vd6AX214DgAQk5GKGKTyVVtmws1ZuTe/tRsA0HeuDff8cIHosTxzUSu+jyrVOYlzVwLSvMLZWs4I31rLZXLXTNOgs1Y6ehnRJCAC55oCAOwaDpxAiZySd+SSN+vbtjolCl4VzZsHvd4AADUAVgDIJEk3zmSoMnDd5I0xGakoWfkwNq5fJ0zkUmGNKtX5c8steLcpBpteTVJcgMtDnRdCXfOKTDlFTioORhqe2GOQDDvMyy/gt33bOhz4gRI5Je/BRd6stwL3VsriNgUvkuF1p3p1KVhn0s2vAfzamb5+lPd6376nijDnWdl9yP1Ff6jUeSa5lgaTIt9yKFG2Zdw654wLwEsR1sCDEjkl72FG3qzKbfIIU0rR6vV68mdobnCVVos/6ry+rpaUxyXq3K8mxJGWNflGQyx2vy+9OFyychUZrFuGixqnRE7Je3CRt5Qa5xFm7gQrGr4SXvA82dSIxdyfdwGSpVdyAaCt9VzgjkWQ1blA84qdPHVu4l1vuXJqPBJJXM4Xz8rOQelTLm/8ieGiximRU/JWjIavpKezuROs0mTM+vYYK0GMjBCps9LMefhQFdZt2AgAJSzLviQU0eD0yh8n5CiGMcl26cGHCYw6D1DziifARXDUkOttsMSQKyFxvd6Azdz3BYCK4dDejRI5JW9RXLqmQcOXOnx5QYszF7U4c0GriED4hD4m2Y6J42zInWDFpLE2RcTN+mCtuHJ6CKk7/582weoceLzJ/HxrKyp2bCex2EedNUxqeOcoE8B+AJn1dXUSRM5i0jibbzMIlercn+YVfHXu/H6D6p5RQuIA54s7LZUGAE8MN26hRE7J25ncEo23j8eKRmKkpacjNT1DWAWaza5pOkegOuCjAVU566Y+FNzUj1k3cckzhMdYFaQtSZSM808WYBhg1k392HVYvEhV+QtbkJefj6zsHKOTzBvAeapG8Eq7PrpiueTHF9zULz3wMBJqXIE6J7OgE19yNtGksTbFRO6pzhcvWQq93oCsnGyiWocMiZesXIXFS5YC3LrHiuFkqbgutVCO0AwzPCqVDRbbpOErHSrfifPyYEn4VlZ2Dm7KziGJFYqIo7mxCfXv1aK5sRH1dXVuBbgSY1ncM70Xxfk9GCOVNajkkmTEH2MY4MHNI3DpWpQkWzojPbyIrWLHdpS/sEWieBiLxDgW/1jzLRKVesmM+L6TmY+vsyBfkJdf4DYAe2JBbq+rnVo4sOVQouzCJgAUL1lKmiwDwKJItVSCzbOUyIcZeRMC31Wd4KbuiubOQ9HceZgzEGcdEIh9/3tu7cXy2d3ShK74wnL/mwFw6ONYbPpnogzzD5Caa38bG2WqP3L3y/I53Sj5brcyK8VjXxu+0uHEV9Fo+Eonu/YQLijpnRkMkGQfqaxNERJf4U+EDiXyYUzkg23Bkt8pB+AWiBYvWYIVKx9WrLr9QfWhKlTs2O7WH/KeW3vxk3mdypWtEpXrJPMndhjQ8LVO3sNQ6eWMSXZgR+k1bp9Z6UkEA+CSSYN3T0bjxFc6vHsyZlBc2+Eg8lOXtFh/IElRo2YPEt/KMMwTEc4VlMgpefsfKtjwlQ5P7zK4puzFS5biVxueC4tf2tba6spKJJbL2sUdKMjqC4giJ7+/uabByj8a0dnLKFLmSkgcAHaUmjDJGdXBv3vOXNCiq5fB6GQuI7L2ZDTe/jhWOJWfErkbjn4eg/UHkhQ1ivAg8QqGYVYMAt6gRE7J2z/7gd/dPSs7h5RDDftxra+rw8b161w+bUFWH9Yu6lCnzhnpv7+8pMUTOwx+kLn7vqz9YSfm3trrWly9dE2Dtz+JxdsfxygufDUYcPeNfXhxqSUkVspfahIU+eGDlcQpkQ8z8h6TbEfxnT0BTdLZ9GoSDh2PDbsKl0L577eg/IUt3AA2xoY1izpcilcRgUuocgD48qKTzPsYBRsSNkoSY1ms/WGHK1LlxFc6/LMuDrWDxCpRixmZVvy1xBQxVgoAfoONQWGnUCIfZuQ9K7sf98zolY9L9oPE123YiLz8fDy6YjlS0zNQ/MASErIFi8WMDrMFG9evg95gwPnWVlKIKWTHvrmpEcsWL4LFYkZiLIs/rDDJk7kCEie/O3sZbPpnIke8KgV57gQr1vywE2OMdrz9cSwq6+JCapfwQz+dxaAUz3g4K+uc6us22ET+l5oE/KUmXvHrN28td12viPCFTUrklLwDhkPHY7Hp1STXTXD+fCvaWltRuXePl7qpr6vDsuKFALgFUIvF7HnjhAQWixnLFi9Cc1MjR+YlEmQuJa4liP3E1zoc+igGb38cK74t5y1RcFM/fljQg2nXW/H2x7HYdSQ+qPZJVnYObsrhwj3z7ihwEnjgBtO21lacb21F/Xu1aGttxcnGRsk0/YZft4ddhev1Buzet59YgSYniR8YbDMcSuSUvFWpR4BbdFv5UrKLsPPuKHARtRB5kO9O7JfFDyxVpfwI9u3dg/PnW5GVnYO8/HyfLBwhMp/oJHNGrc3CSD924mvh8L9JY22YNsGKxFg2JAROjjuv4FPIMGnsqJAQeUcvg93vx6tS4Xn5Bdi2s4JcRy3g4sQbBqNVRYmckrci8uZj5UvJOHNBi6K587Bt5y43xa0UZy5eVr0rG9evQ8WO7QCAYx985LOa5JP5pDE2/GG5yW0BlKTmM74QuhjBe+DEVzr8+WBiyCNO0tLTMWfuPBQvWRoSUp8/Z7agKh9ntONg2bcB+Yyjn8dgy6EEXDApHwxLVq4iNXEArnb8osGcsUmJ3L+DlwtguZO8M4cyeZPHD30Ui02vJUGvN6Dmw+NuqvjRFctdIX8lK1dBbzAIZmCmpaej5oOPXP8Tr5U850nQ/MVK/o1YNPdeUWXf5jzuYmRvsZhReNsMWCxmFNzYh+eWiEdQCBI7o464CS6ZNNi8L4kXfx4+pKWno2TlwyiaOy9o6xXVh6oESxG8tDIZd6V+4de2L5g0WH8gSbZ+uKeVsm3nLv5142+TaUrkg5HIhyN58/HgphG4dE3Db9LrwrLiRa5knDMXL7s807VlP3MdkzcPHwEAVO7dg/q6OkG1lpaejl9t2OhqbsvfLh+bt5aj+lAVsnJyvNL9+eQv5seThsMAsGGJBQVT+tz5mHGvPyVL6GJEznDJUpXvxWPX0XifTk9efgFKVq5CXn4+DldVofpQlWTlRLXIys5B8ZKlQSH1+ro6VOx4BRaLxTUIz5l9B/qOroCt5YBPBP6Xmni80RCr6n28io0A54e7FTSjRD7EiVyMvNtaW53ZhK8MafIm/x/6KBab/pnkpagJCmdOx/nWVuj1Bnx86rSXks7KznER+dqyUtfCqBjePHwEWdk52Ld3D8p/v8XrGK/bsNGrTRrZN74Ns7vygJtyJ4NuW2srsnJyUP7CFowx2rG7VHiqzwgQNMsosF6IjdKiw6b9SbhkUu+DFy9ZitInVwuSq8VixuGqKuzcsV1yUVEtglVOQQj9Hz2L/uPKBLGvBK7XG1x1b4aKlRJqItcO4gMjSd6Ve/cE9OaJVPLm/197kquSJxZtQog2K4fzXtPS0r1uJoLFDyxF5d49KJo7D3n5BS6/tmLHKy6lWbFjOzY51fTJpkYXMROCl1Kk/Ka/aR4kuHH90y6Fn5qejrT0dJxvbUVlfRyK83qEDw1LxAJRKAKk7nHMOvsYbNqfhNrPY1QTT8mqVYIFtzxft3jJUixesjSg16VL7ZcNkHqwIoyipz+DqOumoe/oCrD9wrx66pIWu9+PU03gZCbDC3U1Oa2UraAYuop8WJF3NwPmrBbM51ow5zRgzmmBK1Fgb+2H/f90AfHedT5m/zIFgPhCI4lQSEtPx+7KA0gy6NHc2OQkd+/yphaLWZCoyAJZXn4BdlfuF1T7/G2Qioj1dXXIys7Gug0bvWweMUtFrzdg3YbnsKaslFPlP/tWURw4I6LAif1yokWH9Xs8Mz4DQ+ByaGttReWre7gonwDNFPV6A4rmzcMcJ7EH/BLtaEHP24vguNrgUt9HP4/GGw2xikMJhfbZWS+dPDSoknyotULJ2428mStRwDknYTfrwJzTAN3ix6r/5n70PNKJ+LiB7Zz4Wocn/moUtVX4ZOupiLjfnLWRd0eBZOghn2RJVAx/wYyEL64t+xlKn1wtqhSliBxwX5jdtnMXnl+/DudbW7HhAXevXMoy8SR1FkBXL4NdxxJQqTAlXImF4g+CsXZDSN3XMFLRS7bfhP66J/Cbl/6pOKVeCTwyNgdN2j21VoYxebvU9VnuN/O5+lPAfK5D9TFg5i3AWE6Eu+KcpULWtu3c5cqeJCBkSn6XPuWePbi2rNRFXvV1dW6LmkRJEUsFAObMnedak1hTVookg8EnhVg0d56LyJubGp3b3Y7aU9HeRM5CktiJ9fLlJS02vZGEL1UoyLz8An73mYAjKzsH6zZsxLoNG1FfV4d9r+5BdVWVTCldaVgsZlTu3YPKvXsCGs7IRBvREL0Su99/K6DHoPyFLaivqyMx4yXO+//u4dggYtAT+VAkb+ZzHZizGk5hn+UUdyCgszJI6IrCqTMOjshZHpHn5EiSRs2Hx3G4qgonmxrR3NTklb7N980JwQspReLL8sldr+dImx/OdpMIefC62aO5iQuBXLxkicuy4H+P+ro6rNvwHCp2bMeJszr57joCdcHfPhGLl99OVGyleEbmhAJ5+fnIy8/Hpq1KmlsoA2ltV7FjO9LS07F4yVIUP7DU55lF/Xu1Qfnu9XW1WLZ4ESnolouBNnwtlKYHAZGzLFsIrp/g4CXvboZT181Osm7XBIy0xWAwaXEhvn+AtBTO3FwLcII3Ux2ycrLdHktNz3Aj8rz8Arc6LfyolMVLlrhIkLznrpnTkZWdA73BgKzsbFft86ycgcXQR1cs51LH62qxbecuwZkF+f+SSYNLZg3GGOzKGjmwwMv/TkRlvXIroGTlKpQ+tTrkxcXIgBaM656QevkLXKRSMMMZ+YNh6ZOrUfnqXsHwVKHvv2zxIpKSnwvgE5Zl7x6s2ZyhRFg9cme25f7BRN7MlSiXumY+14FpjwKuRAXleJmMdnQn2KGzRiHlsvuYezK7Bydv6kHh7YAhCdh1NAG7jsZ7+o1BB78ULVlk3bd3D9aUlQq+noQatrW24q6Z072e5y/ULitehLz8fKSlcUqS+Op/eMiEaeOtEieJ+9XZy2D9qwZOxSsknk1b/xhQX1kJeQUrv0GNfVT8wBJF4YxS55a/PS4hbGA2U7Fju1coqhR4uQUmp80yqMl8yHrkLMsanUpc9UkOFXkz5zRgzmoBp6/NnJVehPSXtM1GG0xGO0zJdrSnWF2KcvLpWC8iNzpjns0dgCExfBdoXn4+3jx8BM1NjS4CXrxkKVLTM7Dv1T1ehZkISaamp6Nk5So3f92z4iKJiPG0Yy6ZNZgGCSJngS+/0WL9a3rFseHhUOH8hWMlMylPm8WzTo4/tkZ9Xa1bOKMYqS9eshT179V55RiQBVaxejEkWWrN46WK9pcMFouXLDU6bRaqzCNRkbMsWwJgpy91QIJB3m5+9hUNmObgjXHto2wwGW0wG+0wOclbiIwMSUB8HDDumg7X/497N/HuBAcOzjNhYgaQMwWofC8Ofz6U6Fl4XxXaWluRZNAHhcxIFqmn2iV2gpIpPklgWv6dbvzoO+Lda778Rouf/92oyA8XCIELKYQiifgzBLJQmZqejgVzZnu99s3DR6DXG0IezkgKpJEBRenxs1jMWPt4qeKs16GizIds+CHLsjsBlCjJIAw0eTNXosC8ExN0P9uqY13qmijurgSH4GtHJgPxsYA+iSPwkSMw4AF3M9CVJXu95/UF12AYxaJgBtDQosPPK4xu2ZlKYbGYXYtrBFIDQltra0hrlash8rc/jcXmN5IUWwq86nphAT/D1ZNIS1atcluYFBI9nud7sIQzqpmFDwUyH8pEfhRAoVidjqAp73MaaH6jD7hF0p3g4NR1sh3tKZzituq8j61OCxj0nB1CSNuQ5K7Ehf7W/tII5qq7F3/sOx24nGLFfUVcJuPsZ6UTgoSUcH1drag6ysrOwV927vLaFkksIn48GQjkYtD9BblWNtwvEEsOzhNf9qfrFClxEgMfbjQ3NeLRFcsxZ+48dFgsgqKG72GXv7DFi/jF1kWandm2/oYzis0S/A1n3Ld3Dzauf1rRvg12MqdEHgDy5kOzIwHMO/615zIZ7TAnO/1sox3towb8WsYUBVyOAtPFIN4UhYQuDUbMsCPpnj7OKhHKYhYhb/5jmr8kIqoh2u3hkzf14GRWD4pmcdt9YpcRJ1p0ippCCFUsJNX2+GFv/GzG5sYmWCxmV3jhtp27cFN2DtaUlbrOYTAr9pGMUrHFzhNndfj5342KtxfKmiVqvp+UMs7Lz/eqVqlk8K4+VIXDh6qCQuokEsnXgcwzt0EBmTdgkMWZD2siD0aooFoid/nZyRJ+NjgiNZ6Oxoi6GIyEBgYw0PFi4tjrHHAs6IEjv0+YsGX+j/pXHDT/cg+haxnfh+PTuzBzGjAmhYuV3vx6kiJ7Rax8KblBhTJA8/LzvchfDFnZOdi9b7+LINeWlbq2yQ9fVGP/3DplMmcpPXVFsEGzGlslEkmdJAT5YjXyyyUoUcKRVJ1RDZmTOj4AGhiGuYUSuZMfIvnLz53Rh58s6Axosg47UtijtkazaB9lw8mcHtTd2Ymq+Sb8c+m3OHa3BSdu6UZLZp+LxA1JQEYqt8hYMAO473vAPZoY5Ncl4kboMBJRbiQOAMzVKGh2JkD7CyOiDsdy1g6LgR/A63/XnyzATvY+BkaTFiy4yBUAKJjSh8RY1mWbSN/4+a5IDU8IeavFDyyBxWyWvZlJAazmpkY30idx4vV1tah/r84nkgOAiaNtgiT+5TdavPxv38N3qg9VYU1ZKQpvm4G1ZaUBJTk5FT5/zmxU7NgOvUGPTVvL8fGp09i8tVzSuvBcXJSyyDyxeMlSbNu5y/U5gVjobW5qxMb163DXzOmYP2c29u3do1j5E+GhxKohDUcA5DrX2SgiXZGXFHVjeVFXAIdFLjpF81uBCJD5JkFFPHLEgI+t1zv9bE+1XBsDzf+boG5f4lk4vtsL++xeII71/miWV2fbORDo1nnbBq8t/hYjk4ECZ0j2344lYNexeEWqfP6c2dAbDNDr9cjKyUFzYyOycnJci5nkf5I+DcDV7AHgYsIrdryC5qZGQQXPX0jkn2dfYt3JonjxzB489r1OLxJXGqWiBsGqWUIgFEtP7ArSlIMsXu7bu9d13Ek9HWLFBCL+PVh5HGpmOvzOUCpme08MhmqJw9paCQiRe369bgbaRwUiQBZfA+JZTBzvJG49Z5ewMtYH06qBdosfi6fxLOyze+EQIHSw7h8b/WQy0OP+OTXf6YBpjBX33sX939nLYNkfuQU/oeYSfEj1a+QT8roNzyE1Pd3rJsvLLxDt0O752Xz/17P+uBrC2/2zb7msziCTuJDdFOgWbHKRG2QgybsjH3PmzXM1rMjKyUHpk6tdJK82/t3ecg4dz25Gf00t7C3nBgSJ0YCYhffi29mz8J9eS8Dr+BcvWSpbnbGttRXz58yWVfMeVtLdkd6AghK5L0Qu85W0Txq9sjGP3d0BU6oV35/tsQkJ75o5p4H2hQBFwMSxcOT2w/79HrAjhO0f3VY9mC/c49sbpnbj9KRe3HsXFxEDAJX1cXj534meHci9psIkGUXIE+djd+UBpKWnC2ZiehIP/wbkK2/+oPHxqdOqiIeo8WnjrfjDQyafSFwoocYfUve3ZgngXuFRqbrNyy/weSHZYTKj89nN6Nr6F9nXRhcWIHn/33GqrTVo4YxipK7UM+f19TQBuD6SFz+HtUceEAXu+RwLsBlCfrMGVivQ1cNrVMB6v9dl0ciQuFXH4vTkXsEQREH0MIh6Lwa6dUZo/5bgFWoIAI7J3pEaCd3c68wdA/tYPLMH08ZbYbGYsebxUsEbwmIe6IFZ+uRqnLl4GWcuXsabh49gd+UBtxssLz/fRRyEgPV6g9sAodcbkJWT40bQQjepXm9QReJEdQLAcl7seGcvo5jEN28tR82HxwPmB5OaJcQPrtix3dWDVCksFrNqH776UJXLh1b7eQ6TGd/evUARiQNAf00t2q+/BZOs3Oyq5oOP8ObhI37XYiffvXLvHjy6YjkKZ053lXgQsU4kZzTOY2iEs9THcEXUsPmm/I4xGXZBIgcAs0WawMFyfrUciR+7y4ITU7txcJ4JDdO60R3vUH5S3o8BNhhgtcJtAZRNFdpvLcACV6+5P77hfrNr4fPRFSUCU9iBKfWaslJMGjvKeVM9jX2v7nH1b/RU5noDlyZfsmoVdu/b73Zz1tfVugaNrOwcwZmAVHVGoRt+zeNcqvY903pdIYdKSVyvN2B35QEsXrLUVSyMv8hHarH7A/4i37LiRYoX+TwXo9PS0/HxqdPYtnMXip37K4Xy329RtZ/XFj0Ea4M679thMuPaoofgMA2c03UbNqraTyWDYsWO7Zg/Z7YbqWdl52DTS/IZymsfLyWDWiHLsr+mRD5MSBwswKZ7E6LhGkeIlg5xAgcAdDPQ/DlJ0k5pmNYNk8EOFkDcCBbXl/Tis/9jwoczumAy2BXt8ulJvaiuBU59zdv167zfm3JFO6DIeUiMZfGHh0xIjGVRX1eLtWXuypykV3veVPV1tc7Gy7UuL5KvzMn0Oi0t3dVdiPif/AiYYl54ocVidtbaKFCliNc663IkxrJ4rGhggfPnfzfiy2+08iS+b7+gF09IfXflfhz74COs27AxIL53fV0t1pSV4tYpk/HoiuWSpH7YQ42fb23FgjmzUV9Xizlz5+HjU6fx5uEjKH1qteC+VVcpV/M9Ff9Af41v5WftLefQ+exmQZuHRNhs27krYDMdQurz58xGW2ur5BoPubYeGQijfcZZDnvYIeweudSC23PLLZiV3eeftSKUbHMlCtrVRq+3/vOBbzFyBBdSKPjebgba3+vBtIqn9H84owst4/vAgFs0LZgOaLVc5qW1RYPWzzQYcTwWKe3iRGTVsXhrrglWHYv4WKCoYGBfon86wvumnm1G/2g79zoP8JNk+FNWrin1dtdNybVka4TFYnFbwOQvKrktOlYeAABXynhefgH0er3LLuAvaNbX1aH891u4etsKsz/5pRu2r7yGiaM5O2zzm0l4+4R8b0glSVHes5TAN+sW84NvnTJZUrmT5B/ii+/c8YpbRqeamjqXr7/FbVHTF4y+9hWijPJRJ2RBNlThmy57cGA9JiLjy4dyhyDZkTMxzhHAI8n7+zoH1/PSQ1WntOvQFWcVJn+FJH52fB9GtesQ3x2FqddFIfqPOq5e+XkNdACmeJLHuH6kXoj2UuNWHReyMuV6D1tosg3MaY9KiGYtWkSU/rTxVmxfeQ0//7sRzU2NWDBntktBSamo8t9v4brY89Qgn9z0Br3bzeq5YE0sGADOfp3cz7oNBlki55P4mgUdLhKv/CAuaCQODFRkLFm5KmA1S/jdegipZ2XnIDU9HZYms+T7pAhxjkIFbG1o9JvEiapPKHtEdtAizaaVhhIGCuUvbEHR3HnIys7JZVn21wzDDCubJZxEbgyppcK3VsDZK8wp96+f0BWF9m7AanNGgPCsFe3LSZIkbtWxyD4Zh9uOq4snPz2pDyemdiPzbAwmn+FI6ouJva7qhxljPXzLNBs0HkROFjyvXOOKb3li4mgb/vCQCetf0+O8M7xLLjRRKM47Lz8fH586jebGJmRl58BitqB4SSssZjNS09NRX1fnunHFrAopC8Pz5l+zoAP3TO11zSyUJPz4SuJC+0lasAWqZgkhdYDzxEn0CZkJqIHS8M3+mncDcitZT6gjZL3e4LUgm5WdE1RiX/N4KcmdeIZl2RaGYSqotRJ8a4UFpGOZX3zEhNwJVt/JW6B7Dvm6mtfjEPW6e8r76cm9OJHbjYIZPEJkAU1FAqLeiwnKMWmY2o3TE3uRcwNguczAcjbK5aMX3OpNzFH1MdD+3X2waB9pQ82dFuTcAEyUiErr7GWw/rWBRguErAKZ7MJZNE1e2ySLe1k52YILZNWHqrDWGWGTGMtizfwOV2GsS2YNHt6RLLu4GYqmGsGqWZKXX+AiOrltqyn41fnsZnT8epPf+xhdWIDrjr4h+7r5c2YjLT0deoPBrdQASVALdiMNj2ugBsCiSAhLHJbNl4Ou0Fmu9onXFMHEHY6rRNmygOZfcUEjcTILALjko4nTWXRn23HqK6C7V1hdQyDG3GjmZgqWDhmryrkAWvlBHP72nwQuXrd4YUA7xBNvV6mC5KI+nnZZMxNH27CWZ6cAwPpX9bIkTr5DoFFfV4f692pd6weEeEufWo3zred8UtOeON/aivNO0svKzkHpU6udM5xat1nOwLEsiMjbq621Fc1NjYKqmyx+k++nNxhQsX17wAZDgort22Exm0mSVCG4sMS7qbUyBHkcANh071hysgDJD0G0z+4F0xAtaKsI+dtqobNyBGXpBMamcIR+y03irxeKJddZGSR0R8HcqWxNoXhmD+6Z2ouXqxPx9olYl4dLGiqHoslCfV0dKna84kaCQnXGX/53omyESlZ2js/NNMRQ/vstoo0a6j0+e7PzswOxyEfCGcm2V6xc5SqTUH2oCvV1tWFpgiG30Em+v+jxdNbdsVjMQSFw/oywYsd27Nu7FzUfHodebyhkWbZkqNssQ99a4atwD1Wu+7F3BMjhIjPYNDsKb3fflmaXu71iMthR8x0Lvn/I6CJjKbSPtKEr3o7uBAcuj7ShO96OLmdsuc7KYFJCFG64U1loou53BjDn3QeWuts70Ta2H/d9V93humTW4G//iXdbRPSs9xFIxSYUFXLPtF786Dvdbqn3AFB7KgbrX9PL2hJvOLvkBALNTY2K25F5quRtOyvQYbaEvWYJH/01tbh69wL/Z1ovPi+72OlLbwGpGZY/DWfINpwDfAuAW8JpsQzlFP2QEjnLetsr2i16rwXPuvxOXBjXj/vmDLyccQ4CmiOx0LwW7yJxq45F4Tt6l5K36liuRrnBhq54B0wG7m/P7M6E7iikXNEhpV0Lo1nrskYcU/the6jLu+aK5zTq/0vgkoZ4OJnVg6Ybe1A406NRhQpC31cfh7c/jXWzMUjGJgkdTEtPV23BVOzY7kXeibEsCqb0CRI4oKxJhFQJAl9JXGk5VbGZAT8jMViFqJTULOEjEOGHo77+BJrMDEWq/Pn167xmMmQdwJOcuespw2sAePPwEaSmp/sdzsgLg302nJEslMh9JXKPZB5W4DnNnniupCyfEJ3NGgpmANclcyQ+sM9A1IlovH3Zim7nE7NGaZASG8U91is8oKRc0cFo1iClXYtRV3TSCj6OhW1Vp6CF4podHI2FpjLeXe2O7Ufd7Z245SbvSBe1qD0Vg9ovonHirE60eTEhePfH9IIJLPyY6YIpfSiY0o+CG/oEy9ESrH9Nj9pT0msTgYpQCQSJi5E5f/uhrlniGhT9XPCMK3kQxp1/Ujzr8qzJw4UlLsGKlQ8LPqc36L2OiWdhNRKjvnPHdlWDIi8PwoQwdhaiRB4sImeBqMOx0Ox1J8T2FBuOfceCnClcBAgLrpws/zCZO4BPTnLt2oif/cGnQHcPEM8yMJq1SGjVIrFV58q8VIPLGf3oWdGJsSkifuVpHbQvucvurngHDt5jwsR0IOeGwJ2zS2YNTpzV4ctLWpz5Rosvv9HKquRtO3e53YTkHP/vunZFn6mkQYQ/TaaFfFWhxsb+2CBSUSVCpWkDQeqLlywRrc545Za7VKfoA5w3nvL1J4o8cjL74ld0JMfCYjFDrzeg/PdbZD1yuVoramc6HpmnYVHmlMgDTeT8wlendNC+4E4YVh2L1xdcQ/o44NabPGwZgc9hrkaBOa0Dc16DKOdvf2HVsTjwg2u4cYIzIcgTPQyiV3uHtBz4gbMZ863BP5eXzBp8Y3Kv8PBn3sIkXy2rIXIllorSokpKIdT2zl8oLdUbzBZsfFInRbPUkHmU0YARR9+ALle5deXZro7YQOSx5sZGwVZ1vp7bttZWr6xXIXiEJTYAWBFKdU6JPFBELvK4bpX3gufBeSbEpTowa7owiTOtGmgOxoE5rxWsUhgIVM82Q5tpFyVl3TPezZhr7uxA+0ir6gXPQIKfQk/IXA2RK7FUlHaTUQq5dPlgqHIxUidt2AIFfgu2sUl6XFv0kKK6K7rcHBh2/lkRiZN99iRoEoqq9Pv4M8tSUhI4KzsHm19y67wUMnU+pMvYtgUhIUCI1FkxsodwAa2ELg2uXINw3RYWYHqiEHUiOmgkDnC++pVrEl8t1Tt8cpTTxnHz6kOMNfM7cM80bgfWlJVKNk7wRO2pGFkSD1SBKz55BiMUzpftEvIPVgu2+364CG/+1w+ge/3viF14ryiBG3f+CSM/OaZYiVe+ulf0+yr1s/V6g19WmbMuueyxIGWHnXiGZdlPhkKhrbAQOcuyRgCynqRqNS6l0MVIPk0gnvyKFgwLmDqEtyO1EKnENmkb24+Gqd2onm3Gh9OFG2eQsrpiZM6meQ9A8V282uRhxJr5HSie2QMAslNevqXycrV0eYO8/ALZani+EF2wINc3VYrU+CV3AzV4EVK//eES/NIYhff2/Bkxx97AdUe5n7HsVYz85BjiSh5U+T2FFb7FYla87mCxmLHPj3DD1PR0t4qbUti4fh2WFS8iQjIXwCcsy5ZRIlePkI2ArBypj3QIkigLwNwpvlGhZshC6Ip3oCWjz0XcB35wDXW3d+L0xF50xTtEI1hSrnBp9FdNIrsg1IzZzClyS2f4L6zHvteJNQuUjyj7PogXjZAh5LY5wEk//pBtqAYJvd6AkpWr8ObhIwEtuUuaTc9csgiP79qOY72WkF0baenp2F15wKvxt9oa65741YbnFHvr9XW1nur8RZZlj7Ism0mJPALBeBK4x9+OG7wJ0eBM1XerTe4BMVVu1bFoyejDh9O7cPAeEw7eY8KH07tcxJ16MRq5n8aj6IgBC/+VjNxP4wW3k9AdhYTuKHFFLlCbnMSjS1kyocQ9U3tdZC4VanjJrMGu/8RLbqtk1aqAlBAYzCDVGd88fMTVrSctAMek+lAVHl2xHLdOmYy1ZaWqPfrSp1ZLlg3wVMrnW1uxrHghKrZv93rcH1Wu1xtQskr5jM1iMXuq88LBqs6HJpGz8s7KgEVhEyRRnZURtihYcUVMFPiH07vQksEVfPIk7vz3EzH5y1gX6UpByidnRzgEE4dSrujCbq14kvnun32LV1aKjy5/kyHxrOycoBfDGmwgBc/4Ldj8JXV+CzZC6kpmFaVPrnbrOEVsMELyUp/nCX9VefED6vMKPNS5cTCq86hhf0fEs8IFtMzagT6YAqOCI02YyI1mDW77KAH3vm3EvW8bVRG3Fyk7M0bV+ORGswZWW3gXPD0xxmAXzN4EuPK0cjXGlSxkUVLnSD1QLdgIqXu2YBOzkPheOGed7MfmreUofXK1qm5Gc5xNTvyZtRT7kCRG1PmjK5aTzyfqvIQSeYSqdK8aLOkizZilCDGOFSRSAMg8F+OqEe4PiOct5tULNmN2Lnh29wyO07LrP9ILnMVLlga03osngrntQEbXKIVnC7biAGS+evbV9Gw27Zl2T5peLF6yFM1NjW7ELLZgTXzzdRs2+j0I+TN7qz5UhcLbZvCbOu9kWXY/CdCgRB5pZK5A2QK8CBAVPrk/aB9pw8msHtTc2YHq2dwNcFWVIneW4jVF/uk4cVbnqo0uBL3eEHRLJZhkG8xBQi2pByqc8XxrqyuckdgRefkFbrMA/uDhuZjc3NjoFXacl1+ANw4fCdjxSnU27fBnNvLoiuV8db4QwNcsyy6M1HtpeNUjhwpCNA1EgIilyrOTbcBR3z+XK6xlQ3uKDe0jrYKNmeNjuR/Bzx+hvBnzYFTjoVjgLJo7D2np6QFvclA0d17AMk/9hWcLNl9qlohZKiRPoGjuPKzb8BySDAa3wdFz4ZS0sHObdT2wJODHavGSpX4nVlUfqkL9bTOw6aVyFM2dZwSwn2XZA+CyQiNKKg1dImeVv0bQWuFFgEzJFBsAbKp2iVRDJMRNytjyYUgCRhoBfRLXWCI+Vt0ARPbdHGuP6NOjRI0HOmZcdMBY+bCqxCWl24xE8Ek9kNUZ+RUKScndxUuWwmKW97uD0SgjUAM0UedFc+dh00vl0OsNCwEUsiy7gmGYA9RaiSRCl4gAkfKa2REOwYVST5uk7vZOHPjBNVcCUEtGnysUMf/9RGR/Hoc7k3S4dyaDwplc0auMsdIk7jYrELBXunu53qODVY2vUxET7D/prgqoxVI0d17YbRWlFgQ/Rj2Q4Yxrykpx65TJuCmHW4gVs3ZII+pgDdBSmDTOpuo7LZgzm1hFRJ3vjBTvPCy1VliWLQRwtL6uDsuKxW2no5vb1X8I6/7DsgKP8/4n9ca1L+rBfOE+Qflwehdaxvfh3u84mzELTWmctcGtOhaXR1phNtpxeSSnuD2h03Iq+7pkwKhhMPZFI9DDeKlsNs0GNtUONs0u68NrKuOhOerO+Kcn9qJhardgz89IUeM//7v49Z+Wno6aDz4K6T4Fu4ztYEIwS+4ufsBp7zgLhS1esiRoUUlCJXX5WPtABzp7Gfz5jURV2y1ZuYq0kgO4phUrGIapkaSloVg0KxKJXPOvOES95dGMeVIvGm6WJkTm2yigm8G7l+1gTnN1xxO6onB6Ui+0ox0wJHLE7WmTaLcnIupT+TZx9nt7YL9XfFrgTzPmcIFfWEvweR/qjLNdZvR9WAXryVrYWj6DrcXbKmASDNBm5iD6pgJE33YvtJk5ASXzoUDinqivq8O+V/cErTqjXm8I6jqIVDGtSeNs2FF2DWcuaLHp1SScuaBV9R02bf0jf+a1FVwRLtOwI3LP2sV8jEm24x///W1wiNyj/RvDAlHvxUDzN2FCFC0n6yRSzdFYr/K1tsc7RNV01KfR0G5XrgKuLuxCbGGf4KxAqDY5KYObMVa6/2c4cMmswbI/jpBUbh+fOq14e9aTteh56xX0fXhQ9b5oUjIQ9/2HEXvXUjAJBheZ+9LqjeehYqgiWCV3Fy9ZiuIHlgaF0Pft3YM1ZaWiz7/57BUkOm3VXdUJqKiOD4o6H6rVDzMBSF4MY0Y4QrIjxNhwiBTPAmQiQOJYwRrkrf/R4vX/9X4v822Ul4KWnZa+FY9P3okS9LylmzFHHhn8Wyb5R2mKtb29FaZn74Pp1/f5ROLcNs6hs+JXuPrTW9FbM9DF/s3DR7B5a7kiv5jrQHMA23buGtIk7hqstpaj5sPjAQ1nLH9hi1s4YyCros6ZJ72P7zYNVNtcXtSFHWXXVHnnFTu2Y9niRWTgzwRwlGXZF0PtnYdLkf8awDNSBf1zJ1rx4sMmvxQ5K2ClCFos4F4b/Zi3Uqye7WzGPFPkO53XQPc77xtYrPWa7iU9mNPqg4VeW/StqMIOZDPmYOO+F0aKNo3Q6w2k87nkNnoOvoKu1zaD7Qps+VlddgEMT/3Npc6JQq+vq8P51nNobmpyknc+5/nOnTfs67+QcMbKV/cGrPEyGSCLH1iiutm0WntlVnYfnlvuXTDMF3Uu1bwi2Dw7POLIFR5D9gab14JnQrcGbR3ioXziIYC8wltOItccjRUl8bax/aL9PNtHcgrh3EVgQrp3c2U2zeZF5EazBm1jufDJSFnwrD0VI9n5p0jBTdvx8s/QW/OPoOyftakW19bcDf3qv7n886zsnLBkaA4WBCucsb6ulhsYygbCGX0l9aK580SJnK/I+Vhe1IVpE/uxaW8SLl1TVl6j/IUtqK6qIs0rcp3qPCR9Qodnir4IhOwVJRUFhUIAXYW3OgcsFc3BOMH3k0JbJpF6JG3j+jnFqPUmcQBgUwUSg9q5GO1Iqrny9qfSTSPksjiDSeJ8u8X07H2Ci6UU0vAMZyx9anVAwxkLb5vhU3VGOXul4SvhfIbcCVbsKLuGH85SXu+CNK9wVnE0AngxFMd+WGd2ksbKLgj48intOuDGHpg7xZWtI80GjYDSzjwXg/izDKKSbFzX+x5hNZrQHYWiIwbR+iwXxnJELvb5gk0mnNvizwjCiUtmjWT3n7z8AkmbIhQk7jqeXWaYnr0PyZtroEkJn3XS1tqK+rpanD/f6kp1t5jNLrWblZ0DvcHgsnvS0tJlj2MoSb30Sc5qCFQ4IynkVbl3j1s4o1zMvl7PZZuKzRJqG2NEm9gkxrH4yYJOFOT0qVLnG9c/TWYQhc4qii2UyH0Eo9RVcWV4itdcsUgteIoszLpqjX8mvwtiJG4y2F0ZoGNSlM8kBmYEbESci9pT0qGWxQ8sEX2ut2ZPyEicT+aWLQ8heXNNyMm70hnuJ2dP8J/n+9Np6Ryhz3FaEuEGqc64bsPGgIUz8kldqNm0l70yb57o8RRT5ELqfFd1Av75bpyi/WtubCKDDCXyYBO9GyFKRoC4k3VUfQw078dw3nQPI/k5Vh2LrniHT6VsT0/qddkqYjVfEMeV4vXsIWo0a9Gus0bEsZaKGyc+q+eNcLiqCiebGvHZW3vAdkVhbCyLyQnAd65jMTY2+Ptsa2lE92ubEX//mpAQePnvt3hVEvQF51tbcZ5HcsEM71OLvPx85OXnY9PWwIUzkuqMFTu2u0h9xcqH3b5v3h0FAIQDK5TGj/PV+dO7DOiUue9DiWFdj5xVbFNovMMIz2u4hUsFJ1NnZVA924yGqd2w6tQpZJOBU9tjU8SzSwHpZszhLqB1yazBl9+I73wRz8O0WMxY60zvXlNWiood2/HRBQs+NgNvfcNg61cMFn8YhY1fMOgMQQmCrtc2w94evCbhpA72XTOnB4TEhUiOhPetLSsNfsNzFQhWdcaKHdu9whnl7JeGL3WKPyN3ghX/+MVV5E6UFkm89QETJfIQE7pQISwhQhSLVhFDyhUdWqb04uIjZlzO6EdLRp8iUi86YkD253GYMkHmOwjsj8HZAzPcC55SxbGAgfrVpBa0EkJ76xsGiz6Mwumu4O9/92ubg7Ld5qZGLHDvGxlUkEYR/nbhCQb4zaYDReqkOiMhdamF1xNfRavadmIci8RYhySJO2cELaGIWhnS1oov7rBQESxCiObOgagRIQUsBaNZg/aRVujHO6D7eSfa3tEg9Q1lF89NzXFgfxsD+//VJZotKhw54/T3JUrxBgqdvQxqv4jB2ydi3Yg7MVb6gifx2HIZeIKfaQMe+zQKL091YHJC8L5bb80/kLh8o1t8ub/Yt3cPNq5/OmAZkmpmAB5hchF1zwYrnFHu/WcuqLc9GyTIn1fRsYZaK0EGo5AQ3WLCVSrytrH9qLmzw9XDs7sHiPkoBrdUGgRjxkX39WoUtC8liUa/+Bo6GQjUnorBw39NxuY3krzUd2cvg0smjaSt4guJe5J5sG2Wvg+rArYt8n1DTeKexMYLk4tIeIYzrtuwMSDhjGpJWZj4tZIeed4dLivnWCiOVVgVuZJaxaGGmggQdrINzGktuuIdsOpYwcXM7niHqxJiPMtAuyMB2nPRPu+f5mgsNO/HwPZQFxxT+weeiGO5H4+LK+WKDiZt8BY83/40FpvfSPL5/Ul6vc8kzifzv55jUDYheBE6/R8eRGyh/23TuOn+08oVagKD7+ZFIWtCFLKu587tzJwoWLqAz7/mZjrNX7No/sqBDxodaLus7hisKStF/Xt12LS1PKJFFyH1kpWrglKdsbOHQWcP46q7Ik/8MnbhwLpPSBR5WImcpDwLYdLYMBXTVhEBYivuAnudA9UfcAS68F/JgmpeZ2Uw45tYpDXGyi6ONkztRuqFaFedF0H0MPjmf3Wwje13s0zYNLtX5iixdLp7ldU3DyWJAwiYP7y3jcGPM1gkBumK9rWei6etwWsfJomZOVFYvkCLOXlRIgTPvYZ7LQBoXKS+/3/tOFxvV0zqZE0i0sic3yZOb9C7bCB+OGNzUyMqdmwPSCGvMxe1ovHknjghsTialZ3jKqLFMEzLUCbyu+ReoHRkdJfI3taJTz55mg3MVXfVPOqK1osQib2SMRbo7hUeAFKuaJH7aTzSzsXIfi5pOtE+0orcTxMkyfzEpB50fQq3+iuOyVavxCQjWfDsCSyRXzJr8PK/E0NysZAekHKLoMeuMvj+6OCpcltLo1fpW7WDlpyCTB3F4HeP61wkrRZZ1zPI+rEWv/yxFvuP2PHHf9gUEXokkLmSui387kOENDdtLQ9IOOOJL6MVE7lYaj/g1qu1JlTHjjZfFiRygRBEZ3d6oVC+nBuAmVPFF0AvjJO/OEwGOzLPxuD+/SNQdMQgSeKkwxDA1TqX2m+y4BnoZsx/+0+8ZN2UQCAtPR1vHj7ivFHL8ebhI5Kv/yTITh3b7V8CS8X27TIkHIUDW2N8JnFPLJqtwZEdMfjd4zroE+TPVeXePSGLoPEEiVhaU1YqWXzLla4/c7pXqj4/nHHbzl2qI18S4pRVXJWzVXgLncdCdfxo+KHQDZsq3p3e0qluAOCTrxSMZo20ncLDySyu9kN8rHtlRdbXUrw+qPG3TwQ3I0evN2B35QG3qIqs7BzJm/NikAcW+2Xf/dh9e/dKqkSOxKOhD0L0zaLZGvzvjhjMyZOPzNi4fp3fESJqsbasVLHlRHC+tRWPrliOtSLrK0Vz57mFMyrpCzoru1+xcpcmcpciP0CJPIwKnQ1g8SwAyH8/EZkKrBU5WHWsmxr3jC1nRUoFGM2agBK5XLp9VnYOtu3chdKnVvv8Gdt27hLMRMzKCV+4nKP9nF+KUwo3Xs/gT3ts+KDRgeavA28P6ROAP/9Sh589KC8W1jxeGrJjuras1K9EqMq9e0TJnAiCxUuWYrOMZfSTBZ0Yk6wsEk1KkfP88QaxbkHBwLBO0Rcl5Osc6iNAehguNFAh2kfaFCtwAp2VwYfTuwTVOH8w8V7w1KLFYIfVJp0dqhRyCT5/cZJw0dx5XO0QlTdq8ZKlEdm82J84crla3fuP2AVVeuooBlkTGMzMicKN10f5rdh/ulSL1FEMfvGSuN3X3NSI8t9vka1G6S82rl8XkGzWyr17kJWdg5KV4k1J5MoTjElW3shGKgs0HP748FTkfvjkRrMGVpt3d3rSXEKoU5AQuuIdrtK0apF6MRo6rXgLN8F4cpLQFCBVLpVuX7zEvabHrzY8p7qGdLAJxGfV48dCpy91tJu/duBwPbdg+dCv+nHbf/ViYVk/fvGSFYfrHbD4mNW6aLYGv/yx9GBcsX17UOPcSbRJoFD+whbZ8gNSMehfKqy3IuePF829l/x5LJTXJvXIxabRAhmUCQILnsx5Ddf156ryQ8mPLRci+Yap3WiY2i34fEq7FlYbEB+nZgBy+uQBav0mleAzx8PD1usNWLfhOcXbHqpdd4rmBaYKYfPXDuw/YsdPfjNA7LvetKuOH18+XyPpmVss5qAufKqJpVcCi8UsW3ogNT3D78+pbZS2SKkij0R7RYQQ+REgTE+UosJZ7mRth8lgF621cmFsP7rjhad6KVc4RSDm1QtFzigqxauUxGUqOAopTzWdXTyrIHrdsGFMItPdVODze0ufXB2Unp7NXzvwm79aMXtlHxaW9WP/Ebtipf5bmWiWYGV9kjrrgUZ1VZXMtan3WWkreR1vQTWk/jglcikiT1UWAeKYbBVd5BRV5AkcSbeN9bZXErqjcO/bRuS/LxyjbTRroLMyuHpNuSIPZDPmb0xRShWJG7krUaSk7or0lFw8iWxyYvBiyHXZBX5vI9gp+c1fO/CLl6z47so+/OIlq6xK1ycAP5VY/Dzf2hqUCBa1HX7UHF+pbfu7UN7Zw0iWvA2XGqdELkXkor04vSNAbMXyEqh9pA11t3fiZFaPq6VbV7pv2aujruiko2dE7JVwlrOdoyCm198FzqQgLt3H3HZvRJKXIKF1sdh/xI7ZK/vwk99Y8UGjQ9JikVLlwdjvYIY3BnPbcvVYuJrnAIDXQ31/0agVKTKXiADxJE7H7X2Iej8GJoNdsOZKfHcU2sb24zKxf21OH96HGWZKuxZtY/th7hDp4elHM+bOXgZvfxqL2lMxbtEp08ZbMWm0DaONdp+OpZLkjHCGFsoh2k8il4rOmDKawd1TonDqGxYXTCxOfRO4mcXhei5df2ZOFH72oFYw2WjRbA12vSksKurr6oAnA3sszwexJrqU9SZlbSlpLiGVlq/XG1xChGGYkCvysBJ5W6t4XK7SLKtgQqgXJ2nJ5kmI9nt7gG4GtRO6MPPdJK/QQlJ4y5DMouBWUiPcIZjWL6fsu5zWzBWTymbMN/ZI1iY/cVaH9a8ZBDM2T5zVyYYdEkUkVho1L79A0hvlKZqIQsxt9/rVu7NNxqL4r7woLJjqfg1cMLM4dYnFF98Ax886cOobFh1+1JX/oNGBh37Vjzl5Gvzyx1wIomu2dHsUdr0pcj4bB1cTainrTapkr5JuP9L+ePhslXASuVFuZJ40zhb2i0LIohBrxsyOcMC2qhMTWgHTZ8Ix4kazFqY4ZyVEZ2KkY2o/NEeFsyStOhaXR1phNtpxeaTNK9Ll6jVgYrqy/ZZrxhyIAlicIrJIXuz+LnJlZWeLbuNjE4P/kxF4nzzu+w8HzVZJigXuvsF7IB9nYDDOwODuKcDDTgf01Dcsjp9l8dFZFkdP+SZ0iEJfPl+Lnz6odSu+JXg+LZFXoVTS3ghS/sGlaxoZfzz0afmRQOS5g+KqGCEUuSIdATIxHbiWZQe+hOB7vQpvTbYBR7m/TQY7TAYb2lM40u4SiFxJuaLDbR8l4NuFXYi9XjiEUTB0UqIZcyALYHGzrHwJxb3Fr5uQdI0PFWILH/QrWgUAKna8Ivrc3VOikKSw2sGU0QymjGawbCYAaHD0lAM1X7B444R6Ut/1pg37j9jxyx9rsWi2JqTHVGowjlTItYIbrop8UEBNM2Y+rpsokirPS8xxKfLJVtge70Bzvw2fX/Im2ZHJ3I9Bw2DUe3GIfYd7Y/x/4nExS1wtqWnGvK8+LmAFsM6fF59lpQ2y+HBNSgYSl2/0c6rfKDnzLLzB9+N+95Qo3D0FeKpIg6NfOPDKfxy4YFI+I7F0sfjFS1bsesMe0uN6UxC7EgXLnjvxlbQ/TmybcPjjAI1a8clekYsA4Q8AJoMdbWP7cTKrB6cncSanW+GtOBaOyVaMyWARH8u1ZMu5ASi4Fbjvu9zvrI5opP8/BheJA1wi0uXXYnHqa5H9VtGMufaL6IAdL34NaU+kpqeLFi8qXuJ/04aOALtx+tV/87u9m9QiZ1IsR8b+IikWWDA1Cm/9VIsdD2kxY7y6waH569CuR80JUHKUEKEGy1pRmJZ/IFw8RYlclsjFE2ykyNz2eAdML3yL6tlm1N3eiaYbB8IOhd5nSAKKCrhyuBPTnf57DwPt9kRotycKLohmN8fh3JeM4AKmmmbMUpmaqhWozOLY5q3efSKzsnPwK4XZn1ILVoFsxJz02J/8SsknOCzhjweCxD0xYzyDHQ/5Ruhi5BgMwg3EwO2JklWrgsIBl65pcOmaRoLIw+uPU2tFCZGnihMivxmzkCpP+DYKmed0MJo0SLmigzbTBmZFl6LCVVGfRkP79wTJrFGdlcENn8Xh1Lhur9orgWrGvG7DRlctbSULXxaLGW2traJp9qnOGuP1dXWof68WeXcUqFJRwSAWPpgEAxKXPx+wtm5Stsr8qcHTUTPGM5jxkBbHz7J45T92HD/r2yJwsEJCS59cHZCuPvzrQqpoVrDUOOAWWlsTLp4a0oo8EPELUrVLxBY8mfMaRK9Ohm69Ebd9lIDJX8bCaNYg4aoW3T3SSp75NsqlwuVS/606Fu0pNpy76J2yH6hmzHq9HqVPrkbNh8cV3yhKFrLy8vNR+uRq1VNhOZ/9Y7PvKlSTkgHjM68HhMQB6TZ244xMQBSzUoX+h/s1GGdU/3lqmzMoRWp6ul9ljj2x6aXyoA3yUv54Wno6ES0mhmEaKJFHKKSbMUuQvwAJM+c1qPkAor625mgsdL81IOpTec+6bWw/3rrH5Erzb73o8QLSjNkDKVd0XgPJGIkkHxI6xxW/2ojdlQdkbxiLxRK08xGsglpx9z6M5M1HA2KnuI6dRO2Pu29gQnod3z2F89Af+Y5GcZRMMIkcAEpWrgqIxbJ5a3lQ91O6rVtB2NU4JXJFdzgrWkDLlyYTqRejkfBFtFvmJfNtFHQv6bl65gpUeN3tnai7vdNVdGtiOrdAqmw2wZXi5fvkE0fbJImcXx40Lz8fu/ftl1TGwa4lLvXZatu9xRY+iBF//gSJJc/7vbDpedykbIP508Jz6z38He/kIymiDXYlyk1by/1S5pu3lssWWvMHZy5oJZOF8u5wXevHwklTlMiV2CsSESBimZJCSh7gugXdUpMI7f83YJ1EvR/jVQpACKcn9rqp8PhYLqol5wbhhhFC4ZP8ZswEBVOka6N7lgclHYCElHnxkqWSC5KBUeXi5UgvymQ/MgkGxNx2L5Ie+xNG7vwSSY/90a+sTTFILXKOM3Lx4OHC0S/kTcfSp1Zj3YaNAfk8W0sjrCdrXT+2FvcF8dInV3u19ZNDXn4B3jx8JKgkDqjqz3kgnBw19BY7g1AAj02zA5+6P8Zvxkxiwplvo8Bc1YA5rUXUaekLgDmvQVdFPK4u7EJmmnQcb1e8Ax9O73LL7JyYzrV6k1o4lWvGTDJTC27oQ2JsomgseeXePSh9crWbOsvKzkHNh8dR/sIWNDc1Qa/Xu3U3DyakEkquTJyFlFf3w3rS+/molIygkLZaWyUU3rgYSD0XKQIvWbnKL7+578OD6P+wCraWz7xI2418MnOgzbwZ0bfNQ17+va5F8H2v7kF9Xa3XQnFWdg7y8vNDIhYIpOqr8PzxFoZhWiiRR/rYMNkmaK0A7hEgmoNxiHpfeW/O5KYYnEm2wjjbipEir2nJ6EPD1G6XjRIfy3UH8ix8xZzXDLSocxG5slK8ibEsCqb0STZUXlNWit2V+90eI755qJEmocgJwfubjRlMW+WNEw4cP8uqsjkChTclskD1eoPP3ZnYLjN6Dr6C7oOvgO1S5m/ZWhpha2lEb80/wCQYEH/vw5h578PIyy8PyneXqneTGMeKKPJoJWq8JtwcFTZrRa7cpJoeekEn8uuEvWbAPQLEMdmHjJQeBh+3sOgfI6zK21Nsbl54YR6Q0qVBVH0MNJXx0L2kR/RPR0D3O+9FUjXNmH/0nW7J3ayvqw1qxxh1ijzHr2sr2Hh+/TrZ11wwsXjmDTu+/ycb3vjU4VdBrEDZKouXLPFpmz0HX8HVn96Krtc2KyZxoYGg67XNuPrTW9Fz8JWgfHepwVWotpOcP84rzXws3PdEyImcZdlMQLq4EkfkfqQNB9heYUc4FEWAsJOtqrfdPtIKcwdwIVp4EEhp1yL1YjTu+joet1TpkVDGkbb27wnQHI1189Y7mjVo/AIe+yQ8m+jude89OsZgR/HMHsl9VdIXMSREnpMtTeRhrNhXfahKVZnWAUK34pX/BJfQj56STuFXG0HCdplhevY+dFb8ymcCF9pmZ8WvYHr2voBt01fI++Phra8SbkWeOSjtFQXNmMUIXwxd8Q5XYay4qcJEnnkuBvnvJ2JUQ6zsgqitRYsvW7nytq5ZgopmzD/6ThcSY1lJRbOmrDTs50KvN0hGrpwMoyI/7GMjho5e4C//GSD0C+bAL/bUSKjxtPR0Vb6zraUR19bcDWtTcIpfWZtqcW3N3ZIeu2oXQGKAT4z1nr3WSoQdZmXnkHWEsPvjYbVWBhuUNmMWep1Yb07+4uWIHP8LhQhVZlTTjDkxlsWPvtMla7HINbkNt70iVe8l2PC3qp+L0P9owzNv+p6RKabIFdgEikjc9Ox9sLefC+qxtLefg+nZ+wJG5lL5DZPGed8nCuur1EQCP1Ei90uRezdjdkyzwjG1H1/f0oOaOzvw2qJvXTVWPGFyJuIYkpzbj/PvphXqzam2GXPxzB5MG2+VtVjCSZbcjSS+mBlOjzyQ3W/eOOHAyr/b8P0/2bD7A/9U+tFT0raNUluF7TLDsuVHIbM9Avl5Uo1s1Nsq4WvrRoncnwtqhECTCaFmzHl9sK3qxLU7e1yKW6jJBF+RjzSKDxa+kLlZRpHLNWNes6BD0mIBgEdXLA+rXy5nA4R7oBHC8vlayf6YYrhgYvHCvzmVvnQHR+pq28FJ2SpZ2TmKbRXzCz8KuhIXUuYdL/8sqIPsRI/FzhNfyvTnpIp86Chyom6Faqekj+UqGf5gnPDIbtWxLqV+XbK4LaMELRl9qJ5tdlP//GgataV4xxjsshaLxWLGIyuWh62DjFz2aP17kde44Jc/1uJ/d8TgZw/6RugAFwf+wr/tWLqDU+rPvGnHG59Kq/WOXkg2n1CqxnsOvhI0T1wOfR8eRG/NHp/fLzdLS/RoLSmlyHn+eAPDMCZK5IONzCUiQDxhSOLiy6O/1ooq56IjBmSei3HFhIsNFlYdi/aRNrRk9IluixD4yGQuTDE+jk/k6gtoFc/sQcGUPtmb4/n1T0ekvRKJirz5axb6BOCnS/0ndKLU3zjh4KJe/mjDd16w4uev2bH7A4ebt370C+lQXiV1Skh4YDjRucv36Bi5KLncCe4iSsofL5oX/mqHlMj9gFgBLSlClMrwNJo1uO2jBCT8dzI0B+Mk66zU3GlBw9Ruke1wg8WNEwZS9uN5uT2izZgByWbMa+Z3SBbUArisz40K4qZDrcrD1UpManDZ9cbA9cMn9N89rnNrhuwrOno5L/yFf9ux8u823LLRipV/t+F/6h2S6lJJPZUeFYk+QRNSzqQjXyA1Q/NMBpIqkgW4dSE6FincRIncT3uFEKKY36ykhgp6GGgOxnH1x0UUNwDokoQLeJFqjGKDiWwzZrELPJbFhvstsn55xY7t2Ld3T8jPh1xbr2ofQwH9QVa2eIz7/iN2NH/tfiz1CcCi2RoccRK6VCNkX3D8LCvppyu1VfyxNQIJX/ejTUWj9xNfDp74cUrkvkBlM2Z+hUMlaB8pHYLY3SschUJUuZjnLd2MWXqfJo624bHvdcru+5qy0pATp6xPHgZVLkeM//2SFRaR5YdFszX4+/PROLIjxueFUbVQks3Z9+HBkC9wisHefs6ncMSTEjHkk8a631NS/jhvxhUx/jglcrXWimQzZnW2iqBqGCdehZCocjEffdQVLaw28aYVvpTiJbhnaq9s1icArH28NOShf1JWxuGwKHLpCJDmrx34zV+lF7VTRzH45Y+1+PB/YvDnX0Zj0WxNUEi9aO48RcWxwrXAKa7K/6H6PVLX5WheRFpnD4MzF7RKxMPrkXRMwkbk4Yp2CIa9IqaGFdkqbopc/AaPJkQuUs+F335OcL9VNGMWwmPf65Rd/LRYzFi2eFFIyVxqoe58a2tYQiTl6mvvP2LHT34jrsz5mJMXhd89rnOR+vL52oD46XLHzo3IT0YWkdvOqru+5Ba++daKVJEsj2NWE0nHJCKLZgkVsIkcIlfejFmNIu+Kd4gmDpHnAcBksIkocp2oxSM2AIk1Yxa1T+Z3SDahCAeZy9kr4fDJi+bOk5wpAMDhejt+9Kt+L89cjtR/+WMtjuyIcXnqi2ZrfCZ2pd3sA5kmHwionSHIXYv8iBUpf1yvN7hmWwzDDHsiL5R7QWIcG5o98eH6l2vG7Nr0eY1stx9OhXNhhRfG9iPlijzx60exPiX5yDVjVoLEWBZ/eMgku/hpsZix5vHSkMy6srJzJOuuhIPIAa5zjZxt0fy1AwvL+vCnPTZF6tzTflk0W4PfPa5zETtR7EoXTJXYKvb2VkQi1ETQSK2VeIrGd5uilYiGmkg7HtQjD5C14qmGmW+VLXTqrAw+nN6FhqndrlBGLwXiUauFTRNf8BTzvAPVjFkpmTc3NWLZ4kUhIXPpePLasNh4qenp2LZzl6LX/vEfNnx3pW+Ezid2otj//nw0PvyfWElfPU1hCzdHhCxy+mOvSFkrfDV+6ZoGl65plFxnxyLteFAiVwmlzZgdU/th3WBC7529okWzCJnqrAzGpgBZNmFP3dNyEZoVSFk8AFQ1Y5bDxNG2iCJzuYJPh6vCo8rz8vOxeauyJgmWLtZF6L/5q02V5eK9LeAnv+mHpYv1afAbSmhuapS8/vip+Q2DMOxw+BK5v+tEKpoxsyMc+PZ73Tj64DXU3d7p8rk9MeqKDleuAYlfRIsQOXexkSQfscgVEtPOL2MrP5vwbsaslMyVhCWGgszlFu3CZa8AwOIlSxWTOSH0XW/asLCsDwvL+vGnPTZ80OhQ+F5g15t2fHdln+x7SlauGha3u9xCZ+5Enj/+lSJ/3BRp/jhAW71JE76IoGFTbWCuRnuQsRbtI63o7nXPqhyZDBTOBLqn9qOT0SDhvTgBAnaeBhFPvT2FI3JDklPti9RkkYppJ+/TeETS8GuTx8eqO0T3TOXYf/MbSYrIfPe+/X71gpQjczHCJq3XgvXZSsg8KydH9YDW/LUDzV8PEPLMnCikjmKQ5tG42dLJvVYp4RfNnae4SJZ2fE5E3p5KW/lJ+eNjku1uDWwGU9laSuR8QvZRoCttxuz2fCyQONMGvAdBeyO+W3xydNkZlmhIct8Hz4Sjfh3rXPB0KFbk/AVP0nt0MJK5FJETeyUUjaHFQJpVr33c98QppUQtBbV9VpkEw6C+x6WONV+Ny/njRRHU1o1aKwFyW+SaMYtBSkmfntSHlht7vWybtrH9Lo99DK9DsyOvD47b+9B0azdq7uxAzZ0dOD2pFzc1x2Hm6wZotycKELmyZsy+kPmaBfIbaG5qxII5s4MSmigXShdOe4VPott27sK2nbsULzYGGtt27lJUW8VN/WZHlp+udH/kznlBdr8iNc4p8shptEyJnPGPwF2EqLAZs9JBAOASfhpu7sYHS0yonm3G6Ym96Ip34MI4jvx1Wqci72G4+PQeBuhmMPlMLArfSULhO0nI/TQemediYDRrwLRxSUputclVNGMOFpmfb20NSpy5Xm+Q9MrlOtuHEkVz5+GNw0dQ+tTqkNk9er0Bm7eWy8bdDwZ7JVqhrSKX2Zs7YYDIayXCDtPS08ngZ2IYpoESeQRaK74wutJmzGpUeUo7l2I/IR247V47bD/sRu0PTeiKdyD78zgUvqNH9OpkRK9OhvalJGgOxiHq02hEW4RPIXM1CrW1DBpPK5tNeDZjDiaZBytpSG7R8/n1T0cMmev1BpQ+uRo1Hx7Hug0bg6rQ09LTsXvffp+tpdjCByOLyG+7V5kil4hWmpXd55avIpXRGelqnForfvgsvkaA8Im0K96Blow+NEztRsv4PqRc0cFxOBZJb8Xjxn16zGlIxHfMMbipOQ7GS1pFCUaeBO05Q1DTjDkUZB7IuuFy9krl3j1YMGd2RNgsfEIvWbkKNR98hN2VB1C8ZGnAVLpeb0DpU6tR88FHqhoreynyzBxoUjIi4nhpUjKgzZT/LnIzML6tcuaCFp0S91beHa5ZzLFIpa1hTeT+RCJKNWPu7pF+n+2hLpyf24Wz47naJZlnY1B0xIDCd5Iw+n/joTkaC+a0Fsy3GvSP8b39G6mlwh9YlPYeDRmZFy8MWAlcvd4gW33wfGsrHl2xHMuKF4W1VZ2w8svHpq3l+PjUaeyuPICSlat8ivcumjsPm7eWo+bD4yh9cnVA9i3+/jURcYyU7ofcNTUru4+nxhX74wcilcvCFrUidRMlxjoi4+hIhSDKECLp+kM8bea8hvtp04K5GoU0JR9/XoP3r7fJ1zRwon2kDSaDDSajnfvtTCTiR9IIFc8iC57dPYE7dEqjWQCuBC6AgESVzJk7D5UKBob6ulrcNXM6Sp9ajZKVq8IWmihF6nw/u7mpEedbW0XtqLS0dKSmZ/jkgSuzV5ai+7XNYS1nq0nJQGzhUkXcIjXr8rRVpOqr8PzxFoZhWiiRD8BAlJEYJo2zI9KhtBkz4ljBCBKlIFUPlaDmTovL4iHJRyOT3b1vsWQiqbDFUJF5/Xt12KQieUZMjer1BsVeePkLW1CxfbuL0CMVpDyu0oqFwUBCyUZYtvworJ+vBDt3SHcR4tsqnCKPlhQG5PaKZD4Kh7WSGxxm9c1XYRnfbBY1zZiFMkEVTyW7o2DVsegfY8fpib34cHoXPpwuXJCj6IgB9+8fgaIjBtx7XI+FUzQouBXIGKtsNhEIj9xXmwXgPOxHA9DQWUmzBE+LZ+P6dSicOT0snY4GC2JuuzdsC5+xhQ8iRsEip8Vixr69e8Vn+3Gsm60i649HcH2VcBN5ZIJR8LcnmSuNABmhjsi74h1oG9uPk1k9uDC2Hwd+cA0XHzajbZwVOiuDcRd0ooOIS8lf0oB9OQkX24UGocAU0FJD5ttXXpOtzQJwi1T+pvQX+2jRnG9txZqyUsyfMzsimzdHAhKXb1S02BhQ2yAzB4nLlanx8he2SF47nrZKrVx/zgjP6Bx+RB6ErllKI0DEQg7FcGJqN+pu70RLRh+64h0wmjUY/+wIV6x46sVoZbaMJQpN70fhSw8XS6oZs7kzOIdfaaEtgPODC2+b4XN4olyXHiWfv6x4IZYVL6KE7nkbJRhgfOb1kJG5NjMHxmdeV5Rh2tbaiood2yVfs7yo28NW0UleR861k4j2x4cukcvZJYz3n6wPg4DUgiefEIVe1xXvwMF7TGjJ8O66M+3TeNy/fwTufduI71yKQ/4C39cMjGYtGr9Qst/cANTTE7zTQshcrjkFmSIvW7zIZ6tjRQD87vq6WiwrXkgtlzCRuRoSBwYWzcWQO9HqVlsFUFxf5UCkn5MhrciVJvwI+uRKFLzCZsxCC6MJ3VFcVyCj8HMEo9+LQ29NDPqvFyc/k8HuUu9i+yM3Q9BZGUXNmENN5mvKSrFx/TrVnzNn3ryARaIQy4UQ+mBtUxgMMg+WZx5b+KAqEq/YsV222fbyoi7Fapwj8sHhjw8va0WIoD2VOaNOlSttxiy2MLrwX8nI/TRedpc7PtbiTKxVUNXX3d6JC+P6kdCtEYxwEbNM/GnG7C9Icwq5HqD8m3RZsTrfXK83oGheYCM8XIR+2wyU/35LxMWhh4PMkx77I/Sr/xawhCFNSgaMv34dSY/9UTGJt7W2ovyFLZKvmTuj162JBACc+DJahsgHhz8+PIlcuXPi/QSj3F7xilwRWBjVKQwtTL0YLdjPM6E7CvnvJ+Km5jikXNEKbo8o8quetdL9bMYcCDLfcL8F90xTVgi9vq5WdcGtYIUTWixmlL+wBXfNnI61ZaXD3kePue1ejPjzx0h67E8+2y3azBwkPfYnjPjzx4pL1JJz8YhMpFNiHOvljcsp8rz8AjKja2AYxkSJPBIJWspekSNvxpPIlUWACBXaUgqdlUG/jvX5vUazxluRpynrPRpsrJnfoTg88XxrK+bPmS27oEXg76KnElTu3YNlxQsxf87sYW+7xBYuRfLmGiRvrkHC/Wugyy4QVdVMggG67AIk3L/G9R4lyT6eeH7907KD+w9n9Xh54509zKCuP+41EA476c16/O2RvSnwkPcDvBVS0QiQG3vcU+NTlRH56Ym9SLmicwslJGq5K94h2tdTCkazFi2e7eIkSvH29Ib2tNwztRdjDHasf82Azl754Xfj+nWoPlSFbTsrZH3wFStXyS6CBQLNTY1YU1YK/XrO0ilZuSrog0jEkkpmDrSZOeCbhvb2VjjazyEqJQOalMAUCFtbViqbxTtpnM3LG+fUuIytcsfg8ceHh7XCKHuMcapyRsV7wAgrW9Ikwm3BM00ZkY+7GO1F4gAw7kI02kd6++RWHYuTWT2ou70TDVO7BS0YEhLJnyGI9R71fF2oMG28Fa+svKZoEZRYLYW3zZAtgLVYpgjVGDsw2cYG7HtYLGZU7t2D+XNmu2YPdHEU0KSkQ3dTQUhJPDGOxdoHhGd7JwZxf87hSeRKfBbGS2h7Wywi23CkK2zGnKaMoMQUt9GsQXeCcGLRuAvRyH8/EbmfxgsOAkIhkWK9R31pxhwojDHYVS2CWixmPLpiuWw2aMkqca98so3FmCBVhGhuasTG9etw65TJeHTF8oiqujiYoYTEAeAn8zsxaZzwfSfnjxMSHwz+eFiJvLlR3NcanRygO4tR/zxR5ZJkzsgTolcEiMjr1EDX771DxAOXAqkB47ngKRY+6Usz5kCBLIIqaexMUH2oCoW3zRCN9X6oaB4SRUT3nb0sPolmgv69qg9V4dEVy3HrlMlYW1ZKSd3H2c6y4kWKSPyHs3owd4bwRdzZw+DMBa0SNX5ssBybsNVakVJQY0YEsWgWI0LijIDFIkbmHoQutOA56ooWYDxU8Ag/idzqO+EIKW2h8MlA1ib3B8UzexRngpLriaTXk2vL3nIOphU/Re+0u/BLs8OLzO/vZjHJBnQyoSUjUlOGkrpy1NfVYcGc2bKx4gAXaviTBeJCQM4fLxokhbL4CMdipzHiLBePBVA3MneufjIAWFb4/WyaHTjh/rDBqZK7eweaJjtu8O5iL4T2kTZ0xduReS7Gi4zbR9pcCtsTJgNXvjb1YrQX6RvNGrSPtMJq49rGcQOQeGaqr82YA4lp463Y/dOrWP+aASfO6hTbGY+uKMETI1KR+td/uCnv1/rtOK3ljstYO2epvJbAhO37EVKv3LvHFfc+Z+68sFY4jEQVXv7CFsWRSpPG2fCT+dKzOam2bnq9wbVIzTAMJfKIIGbPx+R+e5C5y2ph3a0WT0Jnb7ABb7k/ltDl3Z1eaeRKyhUtUgROTUJ3FLoFsjdNBjtOZvUgvjvKpaillDaplS4VOhluRc63Wv7wkAmVH8Th5X8rKwdcX1eL7qvexynRAdzS737yQmGr+ELqefn5KJo7L6AZqoMN1Yeq8Pz6dZIlrz1J/MWHTW5FsQQV+RAKOxy6RA4Bda2E+IVCE+Gtzt28c+f/DplY8ikTnK+9LjiWkdGsQf77iTKv8W564eo92uOt3s2xkVUTvnhmD3LHW7HpjSR8+Y38ZavULgkUkZesXAW9wYB9e/coJh4pUq8+VMVZLmVcPHzRPE6pD4eQxvq6OpT/fosiG4VgVnYf1j7QIUvil65pcOmaRoLIB1fY4dAncl+I2/MxeKtz8hh5DQNwZChAiClXdDBprQMWTLowOVp1rHL/20feMZo10FkZXLnGYsr1vNlEmh2Mh91D4s75NkwkYOJomyLPPJH1Vt5COK1jAuaPFy9ZiqzsHJQ+uRr1dXXY9+oeVFdVBST0sLmpEc1NjSh/YYtLreflFyAvP39IEfu+vXtQ+epeVQQOcJ64WJihGjXuocgPUCIfrMQtlA0kQegM771suh3MF1ovO6N9pBXdvbxWazfYvF4nh654B05m9aBtXD+sOhb3HjKqTgyy6liuBkyH+2DiSLN5+fZGkwbIcLdhIgFffqNV5JU/0KVsgbQhOjD7xfdVCRnk5efjVxvMOFxVNaCuA2TB8LdHiD0rJwd5dxQErdVbsNDc1IjKvXuwb+9enwa9tQ90iEanCOGERNgh7zyaGIZpoEQeoVwu+ySfzCFP6GAGXuK4wQqNJ5GbNWAYrjSsi8hH2MF4HHaT0Y6UdvFTEW1lYNWxyG6OQ8PUbvSPsSFBYuXdU+FbdSzaxvbDaOayQ7t72YH9Udp7NAJQ+UGcrBIvtTgwr0cZkQfKVhEjT73egMVLlmLxkqWuPpKVe/f4XGddnti5wlFZ2Tm4KSfHVaIgksjdYjGjvq4O9XW1OHyoymcbakyyHc/9yIJJqTZV75NS5LwiazWDjeOGNpHziJlhnUpawDqB1OPwtlPcPoI8ni5U1Mrpk5uAkSOcm0m3A+9772rL+D5oRztw0e7AbR8luD2nszK47aME6KwMJkVp4ciyAl95k/bJrB58MakXCd1RKPpfg9v7M8/FIPNcDMYsZgGmXzJ0MhjNmP3FJbMGb5+IlVXiSkk8sEQuX+QpNT0dJStXoWTlqqCRuqcVwwfXRJhrzkwaNWflZAd9IbW+rg5tredwsqkR9XV1Afm+P5zVg+VzumT9cK9rSM4fv2PwxY8PK0UuKc/FVLgniQuROu91rECGJ1HZ5s4BO0bIJ09p1+L0Hb3Ify8RyfHCseaErJkvtNB8oYV9di+uXgOSGwdCFMddiEZTVg8mn4kVVervox9jvwCmXM+FRYo2Y+6JgrnL4e3Js+E5bX/7j3y53/u7lcfpB9IfV6t4hUi9+lCVam9YDc63tuJ8a6vgZ2Rl50BvMECv1yMrh2cR3aGsCmFb6zmcP88p6+bGRlgsFufvwJYmmDSWCy3MnWD1TsxTgHeb5MrWFlBFHvFeCi+MUMoHl7RVhEjd+ZhY1qbRrIElzj6w2XThqeBNzXFOFa/M+9YcicUogc/KPBuD1AvCF2zbOK57+MV2IOcG3iA02ea94GnSoi2+X/jYCiGIBK9Ejc/rYZGoIt8qWP64WvBJ3WIZ8NTr6+pCVqOFr5LdvfwtEXE7j0m2Y/l3uzF3eq9PBE4gVV+Fm7GkA4PQHx8eitzDNnGFEcr44HIKXEi9s1NsYE4JRIAY7bDanREg8VyqPnM1yoM4NQH5ujc1x6H6u2bMjo2G/d0YJFwZ2O6FsVwETXwc9+P6GtcJRa5o0DaOC59U5JNL3Vx+krwSNf5/d6rLmg22P+7roEA8dWJLVB86GDBLYrBhTLIdy2d3457pveIZ1iogldE5mNV42Ig85NXgBBS4mzr3QYELkReb7k3kBpMGyPSIALnOAVwNfHWE9hQbTmb1oDvBgZMZvege0wtLSxRSL0Zz1RNTOCL3zNgUK54F9MDcOeDv+0zOfpC8UjWutvBVKP1xfwYJMlCQRcLDTgvm/BDuTpR7vRXF+T0oyOobEF9y15EMzlzQorNHfAM8f/x1SuRKp3KNTdIncoLV/w+Rsk881Tl8U+Cejwv530bTgE/uWvCcYlUdgsiHVce6RboQAr+cYnXt2sV24HsFgDXbgYvtvfjkXC+sHZzyz2zXQHtaA+a0Dkyrxiv+nT9DEK1NHiiLhQm9Gg+nP+6PWi/ipe/zoz+GgmIfY7Tjnlv6cM8tvVwTCH4tI6HLROX5U9GfkypyObAsWxhyJQ6FhC6gwFk5Avf8fhk2UUK0dPC2m+Fb1uTZzD7061hcGGeFVefAtBMJOHlTD6e0nWGR8XFcJmnGOID5QoeYq1G4/rwGE1q1qgYPnZUB4yz6xTC8Ac9PYlZD9p29DGpPxQRcjUeKPx5IYgeASWNHDSrymZZpxawb+zDteismjbEJ+9+MD03RBSDlj2dl5xB/vIVhmBZK5JEKOftEhKwZMWIX2ZYQQQ80Yx6IAFGSqn82sw/jW2Jcirt9lBUXxvXDZLTDkMRZNV/cb8F1SYDpcwZGkxbj7Rpk2DVgjmk5pR0AuErfMiL3EOuDBS53Mzo3uO+DeNmOQWrVeGBtlXxQKFfcE0fbMGmMHdMy+5GbaXVv5MJIXB9B98cHZ32V4UfkUjaJWmIn5MUIB8ewGXYw59xJ1GDS4kJCv+sNYor8+G1cS6r47iicHd+H05N70TWSS5UnSOiKwnhoYLyohbFZA91FLXKC4LefnjTgqbBCgxvkCd4Xp4Vss7OXQWV9XMDVeGCJvGDI3SKJLDDZyuKihsGlAGiBx77XiXtye91KKzCMyHUjQOaMxHNqbBVJf3yQ1lcZmkTOqJu2C14MrMLnGZGy5qxzwdODyI0mDS6kAle+5fvk3MKoVcfClGxHe4oVXYkOtKdYYUgCupx+9tTeaPR8oUHKZR2MJo1fNcmlYDLaYTba0BXvcCl/sJxVI3bDeR0uVuJGVEny++rl1bia5B/XADUI/fFQYrKVRfm38rMc9olH8PCn78l683/7TwJyM61IHGMbIHH+RJfx4R5XbatEKz2PVJFHpOqWIupAkbunes+wAx45FyntOoDp4RYOnduwP9gFxLM4eMIBq5V7TUJXFMa1xWO8XYvoL4N3atpTbDAZbehOcMBktLuiWTy/b3w8MHOa+HGRUlQ+kzyUqfFb+llFhbG81NkQ8MdDidM6BpOtA8c5ymiA/sXnEVfyIHZbzFgwZ7ZkBE1nL4Of/82IP/zIhIljbPK3qafyDoitIu2PO7NbGwarPz68rRWlRK9kYOAT2HiBVP0uzvowdwAZDMB8ruNU+zkN5nyhRUK7Jihfl6/2u+MdMBltnNIWgCGJ+4mPA65L5v72qnyoYlCTI3lG4thXKlDjKzp9C06n/rgylOuj8Fr8wLG6v5vFkxNugmHnn6HLzXENZtt27sKyxYskQ4pdZL7chEljbG4duAQJO8Ae+VCsPz68iTzQal6o52eWd+hkfFcU8msTYfyXFtoudz87IUC7zqlrjqhdNolIs+aRTqKOi+N+B6QwlsLIHkElz3tfZy+DyveDo8YDS+QFQ/Y28CRxAHgtnkHC/DuxLjfHS9Hu3rdfGZnvcpL5WJvvBB28sMNjg/mcUSIPBsmPdABX3Al73PnogO2KyWiHOZkj6vYUG0zJNlh1rNc+6XROoh4BxMUCBv1A2znFdpNSFc74uQ0n3m6IDZoap/64MniSOEHFju1Yt2GjoD2hisxLOGUuaKXw/g5M2OHQ6885aIh806tJGJPswMRxNiTGOTBprE11pbNwkjw73gbmSmCIu30UR9QuP3uUVZB84+MGiJpvkwhytVJiZaEs8cfXbQjZKkFU40PZHw9UQtBpHSP7OULfXRWZVxjxhxU8Moc4mfsLqUJZPDXewDCMiRJ5gHHouHBKdu5EKxJjHZg0zo6EOAcmjbNhTLKDywSLILAZdjAfqXuPNZrL1jQl22B2/hb1sw0DRD1yhNPP1okrbEaCWFl/bBJ/FbjH57z9SSwuydScuaXf9/MylP1xi9kSkO1MtrKSx0nqc7Kyc7DppXI8umK55Gd09jL4+U4nmY+1CV4jgUjL7+xhcOaCVsl5HNRqfNBZK2TR4l2BDP9J4zjVTtL7p03sR2Isi0njbCHfT3Z6P7BfXFl2Jzg4W2S01c0mESK6kdcNkLZBL1L3RCn5CqhjRmAbYjHywbZZdh2VT8f/fxMZvJqgwS39LO7sZXFnn/Kqh9Qfl4dcXH5zU6PkQFY0dx42by3HmrJSWTJftS0Zaxd34J5ber2UOCtE5qr9cZmwwzuGhj8eNiJvaz0X8G2Skde1Ql09QApjku0YM2LAoiGWTUBquogocvvjnbC/FQuzBbBGO7jokVFc2J812lsHu/zs65ykncQRtyJCVKl85QiYkVHyXh3xVHjgUriksAJkJwO8E8PgnRjuw+7skyd16o8rw1g7Z1+JDXpKCt6R6o1yZA4Am/Zxizb33OpO5oGodnhCYX9OhmEOUCL3AanpGSH9PNIZRCgMKTGOdVo0doxJdmB0sh1jRtj99uXZ6f2wT+1H3THA6jFeuPxs/QBhx8ep/AA1oZSBIDAeczNC019WvJx7QOwaCfBJ/ZZ+1kXsfHVJ48eVI1Hisq+vqwOelN+GWjLv7GVQXNAT0EtEKmJlsBfJCjeRNwAw5eXnG7OycyKiYltnD+MkeOGT7o8vr9MB37sLONcGWG0CfnYwEYBQSsUkTNrpSVg2/NhhMV9+TLJdshWXUvvkk2gG5UnAZBvX+u3OXtZF9FSNy2OyFXhHpFZZc6Pye3bxkqXIysmRXQAFgD8fTMSZS1qs/WFHQASInD/Oi1Y5NhTOWUiJnGEYE8uyLwF4Zve+/Xh+/dOo3Lsnog+Qv768TgdMzIywLxVoklfwvGQwgpPon/u/LHhih1E2/FApTmsZnE7iSD1QGMr+uOu6tomfVIvFjLbWVlItUBZKo1kA4O2PuSCHn/6gc2A2HCx/fAgtdAIAw7KhC+tjnMYXy7I7AZS4RvmmRljMFtS/VwuL2Yzmpibn78FbY5n48sSyCbYvHxKwQXi9x2vOXNSisjYO7zbFBIzQA4k3Dx+JSGulvq4Oy4oX+r2d/7uTxbweB+5PEZ8Zbdu5y618rhI0NzUqInOA68354ioTR+Y+EvmmV5NEo9/0egM+PnWacFJILrJg82xYPHKGYVawLHsMwOMAcsmNITRtbXM2jW1uanQV0+cu3FpEMgY6dov78sSyCZQvH1YlL0TcPsSgTxpnw9r7O7D2/g682xSD2pPRePdkjGT1ulAhkv3xQHbdGmPnfHKxxeHmpkbVRK5GmZ+5qMXK8mQ89yOLz1FnwyEtP+xE7iTzCgAVztEqF4ARQCEAAwDyf26qsymq6+A/6X7xNjc2ubp4B7ODdyAx4MsLWza5EznVnjvBGtHx8j5bNgoHhFnZfZiV3Ye16EDDVzrUnozBoY9iw0bqkeyPB3r2KhVPrnTBU4jM3zx8BI+sWC67v5euafDEdiPW3t+BWdl9PooosfPosscGZVu3iCJyD1JvEBshWZbNBJDJI/dphPT1eoPz5soXveAsFs6iIcq+rfVcxPc7JCQvpCqIL0/Uezjj5YNC8iKvzZ1oRe5EK85c0MrWzwgekQ99f5zgln7gk2gxG8f32XBqerpLmcuReWcPg6f/pkdJUTeWF3UFRI1TRR4+km8B0CJC8kYnwROyH88nfXLChKaBg9WXVxIvP+h8eX9KD1NFHlAkOr3c3H7pVez6ujqfj4deb8Duffux9vFSVB+qkn19RXU8zlzQYO0DHYqsxxMSA31aejqxx0w8AUmJPMwkb5IaVZ09QgnZG/ikr8aXJ5YN9eUjgOQlSL94yVJkZeegcu+egA/Iw6X++CTnmD/ZJn1N1L9X69fARkrgri0rVRS59m5TDM5s1eK55fK+ubQ/PrTix4cEkSsgenKyDgiQPLFqCp0P3QUxX54HT1/eRfqD3Jfnh1IOKl/eY9pesnIVSlauQltrK6oPVaG+rlaR6qNq3GPgd3BkflobWJ/cE5u2liPvjnxFiUOXrmnwxCtG/GR+J+bO6BWdsUr643e4zuOxoXS+hm0Z21D48sSyGQy+vJdlw4NniYPB4MvzSd1iMeNwVRWqD1X5TOrDyR8nyO0HTmvFrJXAzU4XL1mKJIMBax8vlRVDnT0MNr2ahNqmaEGrRUX9carIhwHJtyDIvryL9AeBL+9V4oDny3uWOIhEX16vN2DxkqVYvGSpi9Tr36tDdVWV4lnUcFPkAFfuQKw2Obl+A3VciubOQ9q+/VjzeKmi+4FYLWuXdLhda1L1VdKcM20MMX+cErlvJG+CvC8PuIdSZkLIl+dNTQerL6+mxEEgfHnO6tH5PN3nk/qmrUD1oSocPlQlSerEex8O+KOeQaKDI+/OKOnXVh86GNABjsSaK10EvXRNgyf+YsQPZ/VgeVEXEuNYyYxOnho/MOR4KRyZncMVPF+e/L6L978oBqsvLwdffPld1QmoqI4XVVw1H3zk8/4QT/3woSqcb22FXm9AyapVKH1ydcQfS6WLhoEEiQsPBsp/vwXlL2xRNcAX39mDP7+RKPqazVvLSTGvFc48llDe+5TIhwnJZ/LsmkzwfHm597qyXXmhlIPBl5e7MT19eQC49K0Gm14VL57y8anTpCv6sMKy4kVhmb0d++AjxXVXfBlYlfjmSsG7Nq532qeUyCmRh/Qi4Kv4XHj48lLvJb48v8TBYK9jIwVf6oBQIvcdPJUbFLS1tmJNWanf3403e2hhGOb6MNzDlMgpZC8SotoL4eHLy90krmxXXomDSPfl5ZCXXwC9Xo+snBykpaUjNT2Dv9BFiTyAKJo7D9t27gr656i1WjxRsnIVaRxdwTDMCkrklMgHG8nzlbwRKn15zxIHg92Xz8rOgd7AhZCSJB+9QT/oFzMfXbE8IPHyfloWQUV9XR3Wlv3MJ8uQN1MLuT9OiZwi2BeX0UO9D2tfnlPtGcjKzubI3tnTcTCEHlYfqpJtehwshNLOsljMKH9hCyp2bPd1sEl2Rp5RIqdEPmyIvhDUlwfgTNHPyXFZNMSyycrJjpjF1XBErgBceOamreUh/Uw16pznjzcwDHNLmO4lSuQUEUnyufAuPUyUvaSiEio9PJR8eWLZhMOXr6+rcyWcCQ5GIhaS2L5aLGbcOmWy7CBHGjWEEhaLGRU7tst65zx/fCvDME9QIqdETqHsos30UO+KfHlCREPZlweAvDsKBo0vv2/vHkV1UMIZLSRnK+2uPECO/SKGYQ5QIqdETuH/BW2EsC+v2LIZyr58Vjan6CPFl1caDRMOe4Vg4/p1kp75mYuXyZ9h8ccpkVMMR6IvhLcvT35EIdQSkPry/qGttRV3zZyueF/DYa8AwPw5s0XPc15+AXZX7gfC6I+HgshprRWKiIKK0sN+twSMdF+eG5BqUS/yfLB9+fLfb1G1r9WHqkJurxAbDqLHaOh1A6KKnGIoK3mi2gm53+V8qlDuvYO1JaAUiC/PD6VU48urUeMEoUoO4kOFP343TyRQa4USOcUgJHkjAujLD3bLhvjyRL0L+fK+hjKGutaNUn+cCTP5UGuFgsJ/AWGC8paAbr68mpaAriSpCLdszjv3W8iyIb68r9/hcFVVUGuvCM2mpGYIw8FWoYqcgkJeSRHVXuh8yKfSw8SXH+yhlHIIZmlboWMsFeO+bsNGlKxcBQDPMgzza6rIKSiGr5pvEFN1gWoJOFR8eYCzojauX+eTL++L+pfCcFnopIqcgiJ4CoyodkL2qkscDDdfXi2kfHx+OCQTAcRDFzspKIYm0RdiwKJRXXp4sLUElALx5T1LD8vFyxfOnC46g+FF0BxgGGYRJXJK5BQUob7piWovdD40rFsCCpUerj50UDJaheePP8EwzFZK5JTIKSgiieSJaidkr6r0MPHlh0qJAzG8efgI8eZv4a1zUCKnRE5BEfEkb4SfLQFJ5cTBXOKA14TbxDBMcoScG0rkFBQUASETotoLMYR9eV4Br4jwx0NB5DT8kIJimICXol4jQDR8JW8Ez5f3qmPDQyT68nl3uPbz2LA5t1SRU1BQyKjJTLhXoYzoloDHPviIFA6LCH88FIqcEjkFBYU/BMVX8bkIc0tAXtnaFoZhro+g40SJnIKCYtASPVHthfDBl1dTelivN2D3vv0kWiXsafmUyCkoKIYDyfOVvBEq4+X5tcj1egMWL1lCEogawJWtNVEip0ROQUERPuIzQrj0cKHMW2vA9eY0Rdj3oUROQUFB4UGMhQLq/UCkLG4OaSKnoKCgoAg8oughoKCgoKBETkFBQUFBiZyCgoKCghI5BQUFBSVyCgoKCgpK5BQUFBQUlMgpKCgoKCiRU1BQUFAip6CgoKCgRE5BQUFBQYmcgoKCgoISOQUFBQUlcgoKCgoKSuQUFBQUFJTIKSgoKCgokVNQUFAMWfz/AwBPdX8CHWRz2wAAAABJRU5ErkJggg==">
+    <h1>成績<b>チェック<small>PC版2</small></b></h1>
+    <p class="lead">過去最高・科目追加・内申点を、パソコンの広い画面で。<br>表とグラフで、教室全体と1人ひとりを同時に見られます。</p>
+    <div class="apps">
+      <div><b>過去最高チェック</b><span>達成率を教室別・科目別に。まだの生徒を、あと何点で届くかの順に表で。</span></div>
+      <div><b>科目追加候補</b><span>教室×科目で候補の人数を一覧に。生徒ごとにスコアの内訳まで見られます。</span></div>
+      <div><b>内申点チェック</b><span>点数の分布と志望校別の届いている人数。生徒を開くとシミュレーション。</span></div>
+    </div>
+  </section>
+  <section class="side">
+    <div class="form">
+      <h2>ログイン</h2>
+      <label class="gate-l">ID<input id="gate-id" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="gate-l">パスワード<input id="gate-pw" type="password" autocomplete="off"></label>
+      <button id="gate-ok" type="button">ログイン</button>
+      <p id="gate-msg"></p>
+      <p class="gate-note">東セミの社員専用です。<br>10分間操作がないと、自動でログアウトします。</p>
+    </div>
+  </section>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <p class="brand">成績チェック<small>PC版2</small></p>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="kako">過去最高チェック</button>
+      <button type="button" role="tab" data-tab="kamoku">科目追加候補</button>
+      <button type="button" role="tab" data-tab="naishin">内申点チェック</button>
+    </nav>
+    <div class="who"><span id="who"></span><button type="button" id="logout">ログアウト</button></div>
+  </header>
+  <div class="filters" id="filters"></div>
+  <main id="view"></main>
+</div>
+<div id="shade" hidden></div>
+<aside id="drawer" hidden></aside>
+<div id="help" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+
+/* ===== Apps Script 用の小さな実行基盤（dash）：データ取得・再描画・フィルタ状態 ===== */
+window.dash = (() => {
+  const SRC = ['g3_tests', 'g2_tests', 'g1_tests', 'class_lessons', 'kobetsu_lessons', 'roster'];
+  const loaders = {}, calcs = {}, draws = {}, listeners = [], cache = {};
+  let raw = null, state = 'loading', errMsg = '';
+  const params = {};
+  function data(id) {
+    if (state !== 'ok') return { status: state, data: [], columns: [], message: errMsg };
+    if (cache[id]) return cache[id];
+    let r;
+    try {
+      if (SRC.includes(id)) {
+        const o = loaders[id].fn({ answer: { values: raw[id] } });
+        r = { status: 'ok', data: Array.isArray(o) ? o : o.rows };
+      } else if (calcs[id]) {
+        const c = calcs[id];
+        const ins = c.inputs.map((i) => { const d = data(i); if (d.status !== 'ok') throw new Error(i + ': ' + (d.message || d.status)); return d.data; });
+        r = { status: 'ok', data: c.fn(...ins) };
+      } else r = { status: 'missing', data: [] };
+    } catch (e) { r = { status: 'error', data: [], message: String((e && e.message) || e) }; console.error(id, e); }
+    return (cache[id] = r);
+  }
+  function runDraw(name) {
+    document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { try { draws[name](el); } catch (e) { console.error(name, e); } });
+  }
+  function run() {
+    listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+    Object.keys(draws).forEach(runDraw);
+  }
+  let timer = null;
+  const later = () => { clearTimeout(timer); timer = setTimeout(run, 60); };
+  
+  return {
+    loader: (id, o) => { loaders[id] = o; },
+    calc: (id, o) => { calcs[id] = o; },
+    data,
+    onData: (fn) => { listeners.push(fn); },
+    draw: (name, fn) => { if (fn) draws[name] = fn; else if (draws[name]) runDraw(name); },
+    params: () => Object.assign({}, params),
+    setParams: (o) => { Object.keys(o).forEach((k) => { if (o[k] == null) delete params[k]; else params[k] = o[k]; }); run(); },
+    resetParams: () => { Object.keys(params).forEach((k) => delete params[k]); run(); },
+    setLink: () => {},
+    refresh: () => {},
+    colors: ['#2f6fed', '#e07b39', '#2a9d8f', '#9b5de5', '#d6a100', '#6c757d', '#c2185b', '#00838f'],
+    _set: (r) => { raw = r; state = 'ok'; Object.keys(cache).forEach((k) => delete cache[k]); },
+    _fail: (m) => { state = 'error'; errMsg = m; },
+    _run: run,
+  };
+})();
+
+</script>
+<script>
+
+dash.loader('g3_tests', {
+  description: 'シートの値を「生徒×テスト」の行に並べ替え。1学期のテストから新しい学年として数えます。',
+  fn: ({ answer }) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    if (!a || !Array.isArray(a.values)) throw new Error('シートの値が読めませんでした: ' + Object.keys(a || {}).join(', '));
+    const v = a.values;
+    const labels = v[0] || [], head = v[1] || [];
+    const subj = { '国': '国', '社': '社', '数': '数', '理': '理', '英': '英' };
+    const blocks = [];
+    let year = -1;
+    for (let c = 4; c < head.length; c++) {
+      if (head[c] === '順位') {
+        const label = String(labels[c] || '').trim();
+        if (label.startsWith('1学期') || year < 0) year++;
+        const cols = {};
+        for (let k = c + 1; k < c + 7 && k < head.length; k++) {
+          const s = subj[String(head[k] || '').trim().charAt(0)];
+          if (s) cols[s] = k;
+        }
+        blocks.push({ no: blocks.length + 1, year: year + 1, label, cols });
+      }
+    }
+    const rows = [];
+    for (let r = 2; r < v.length; r++) {
+      const row = v[r] || [];
+      const name = String(row[1] || '').trim();
+      if (!name) continue;
+      let has = false;
+      for (const b of blocks) {
+        const out = { 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 回: b.no, 学年次: b.year, テスト: b.label };
+        let any = false;
+        for (const s of ['国', '社', '数', '理', '英']) {
+          const t = b.cols[s] == null ? '' : String(row[b.cols[s]] ?? '').trim();
+          const n = t === '' ? null : Number(t);
+          out[s] = Number.isFinite(n) ? n : null;
+          if (out[s] != null) any = true;
+        }
+        if (any) { rows.push(out); has = true; }
+      }
+      // 点数がまだ1つもない生徒も、タブに登録されていることが分かるよう1行残す（判定には使わない。登録漏れチェック用）
+      if (!has) rows.push({ 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 登録のみ: true });
+    }
+    return rows;
+  },
+});
+dash.loader('g2_tests', {
+  description: 'シートの値を「生徒×テスト」の行に並べ替え。1学期のテストから新しい学年として数えます。',
+  fn: ({ answer }) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    if (!a || !Array.isArray(a.values)) throw new Error('シートの値が読めませんでした: ' + Object.keys(a || {}).join(', '));
+    const v = a.values;
+    const labels = v[0] || [], head = v[1] || [];
+    const subj = { '国': '国', '社': '社', '数': '数', '理': '理', '英': '英' };
+    const blocks = [];
+    let year = -1;
+    for (let c = 4; c < head.length; c++) {
+      if (head[c] === '順位') {
+        const label = String(labels[c] || '').trim();
+        if (label.startsWith('1学期') || year < 0) year++;
+        const cols = {};
+        for (let k = c + 1; k < c + 7 && k < head.length; k++) {
+          const s = subj[String(head[k] || '').trim().charAt(0)];
+          if (s) cols[s] = k;
+        }
+        blocks.push({ no: blocks.length + 1, year: year + 1, label, cols });
+      }
+    }
+    const rows = [];
+    for (let r = 2; r < v.length; r++) {
+      const row = v[r] || [];
+      const name = String(row[1] || '').trim();
+      if (!name) continue;
+      let has = false;
+      for (const b of blocks) {
+        const out = { 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 回: b.no, 学年次: b.year, テスト: b.label };
+        let any = false;
+        for (const s of ['国', '社', '数', '理', '英']) {
+          const t = b.cols[s] == null ? '' : String(row[b.cols[s]] ?? '').trim();
+          const n = t === '' ? null : Number(t);
+          out[s] = Number.isFinite(n) ? n : null;
+          if (out[s] != null) any = true;
+        }
+        if (any) { rows.push(out); has = true; }
+      }
+      // 点数がまだ1つもない生徒も、タブに登録されていることが分かるよう1行残す（判定には使わない。登録漏れチェック用）
+      if (!has) rows.push({ 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 登録のみ: true });
+    }
+    return rows;
+  },
+});
+dash.loader('g1_tests', {
+  description: 'シートの値を「生徒×テスト」の行に並べ替え。1学期のテストから新しい学年として数えます。',
+  fn: ({ answer }) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    if (!a || !Array.isArray(a.values)) throw new Error('シートの値が読めませんでした: ' + Object.keys(a || {}).join(', '));
+    const v = a.values;
+    const labels = v[0] || [], head = v[1] || [];
+    const subj = { '国': '国', '社': '社', '数': '数', '理': '理', '英': '英' };
+    const blocks = [];
+    let year = -1;
+    for (let c = 4; c < head.length; c++) {
+      if (head[c] === '順位') {
+        const label = String(labels[c] || '').trim();
+        if (label.startsWith('1学期') || year < 0) year++;
+        const cols = {};
+        for (let k = c + 1; k < c + 7 && k < head.length; k++) {
+          const s = subj[String(head[k] || '').trim().charAt(0)];
+          if (s) cols[s] = k;
+        }
+        blocks.push({ no: blocks.length + 1, year: year + 1, label, cols });
+      }
+    }
+    const rows = [];
+    for (let r = 2; r < v.length; r++) {
+      const row = v[r] || [];
+      const name = String(row[1] || '').trim();
+      if (!name) continue;
+      let has = false;
+      for (const b of blocks) {
+        const out = { 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 回: b.no, 学年次: b.year, テスト: b.label };
+        let any = false;
+        for (const s of ['国', '社', '数', '理', '英']) {
+          const t = b.cols[s] == null ? '' : String(row[b.cols[s]] ?? '').trim();
+          const n = t === '' ? null : Number(t);
+          out[s] = Number.isFinite(n) ? n : null;
+          if (out[s] != null) any = true;
+        }
+        if (any) { rows.push(out); has = true; }
+      }
+      // 点数がまだ1つもない生徒も、タブに登録されていることが分かるよう1行残す（判定には使わない。登録漏れチェック用）
+      if (!has) rows.push({ 行: r + 1, 生徒ID: String(row[0] || '').trim(), 名前: name, 教室: String(row[2] || '').trim(), 中学校: String(row[3] || '').trim(), 登録のみ: true });
+    }
+    return rows;
+  },
+});
+// 「受講科目」タブ（受講契約）から コード.gs が作った クラス・個別 の2つの表。見出しで列を探し、行に（校舎・生徒ID・学年・科目だけ使う）
+const lessonLoader = (tab) => ({
+  description: '「受講科目」タブの' + tab + 'の行（通常コース）の見出しで列を探し、行に（校舎・生徒ID・学年・科目だけ使う）。',
+  fn: ({ answer }) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    if (!a || !Array.isArray(a.values)) throw new Error('シートの値が読めませんでした: ' + Object.keys(a || {}).join(', '));
+    const v = a.values;
+    const head = (v[0] || []).map((h) => String(h).trim());
+    const ix = (n) => head.indexOf(n);
+    const iS = ix('校舎'), iId = ix('生徒ID'), iG = ix('学年'), iK = ix('科目');
+    if ([iS, iId, iG, iK].some((x) => x < 0)) throw new Error('「受講科目」タブ（' + tab + '）に 校舎・生徒ID・学年・教科 の見出しが見つかりません');
+    return v.slice(1).filter((r) => r && String(r[iId] ?? '').trim()).map((r) => ({
+      生徒ID: String(r[iId] ?? '').trim(), 学年: String(r[iG] ?? '').trim(), 校舎: String(r[iS] ?? '').trim(), 科目: String(r[iK] ?? '').trim(),
+    }));
+  },
+});
+dash.loader('class_lessons', lessonLoader('クラス'));
+dash.loader('kobetsu_lessons', lessonLoader('個別'));
+// 「生徒の名簿」タブ：見出し「生徒ID」ごとのかたまり（中3・中2・中1）を読み、生徒ごとの行にする（登録漏れチェック用・試行）
+dash.loader('roster', {
+  description: '「生徒の名簿」タブの見出しで列を探し、生徒ごとの行に（生徒ID・校舎・状態・現学年・生徒名・学校名）。',
+  fn: ({ answer }) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    const v = a && Array.isArray(a.values) ? a.values : [];
+    const hi = v.findIndex((r) => (r || []).some((c) => String(c).trim() === '生徒ID'));
+    if (hi < 0) return [];
+    const head = v[hi].map((h) => String(h).trim());
+    const starts = head.map((h, i) => (h === '生徒ID' ? i : -1)).filter((i) => i >= 0);
+    const rows = [];
+    starts.forEach((s, bi) => {
+      const end = bi + 1 < starts.length ? starts[bi + 1] : head.length;
+      const col = (n) => { const i = head.indexOf(n, s); return i >= 0 && i < end ? i : -1; };
+      const c = { 校舎: col('校舎'), 状態: col('状態'), 学年: col('現学年'), 名前: col('生徒名'), 中学校: col('学校名') };
+      for (let r = hi + 1; r < v.length; r++) {
+        const row = v[r] || [];
+        const id = String(row[s] ?? '').trim();
+        if (!id) continue;
+        const g = (k) => (c[k] < 0 ? '' : String(row[c[k]] ?? '').trim());
+        rows.push({ 生徒ID: id, 校舎: g('校舎'), 状態: g('状態'), 学年: g('学年'), 名前: g('名前'), 中学校: g('中学校') });
+      }
+    });
+    return rows;
+  },
+});
+dash.calc('missing', {
+  inputs: ['roster', 'g3_tests', 'g2_tests', 'g1_tests'],
+  title: '成績表への登録漏れ',
+  description: '「生徒の名簿」タブの在塾生（中高一貫校を除く）のうち、同じ学年の定期テストのタブに生徒IDが見つからない生徒。',
+  fn: (roster, g3_tests, g2_tests, g1_tests) => {
+    const gradeOf = (g) => (String(g).match(/中[１1]/) ? '中1' : String(g).match(/中[２2]/) ? '中2' : String(g).match(/中[３3]/) ? '中3' : '');
+    const IKKAN = ['大分豊府', '大分岩田', '大分向陽', '大分大分', '宮崎日本大学', '宮崎宮崎学園', '宮崎宮崎西附属', '宮崎宮崎第一', '別府明豊', '宮崎日向学院',
+      '大分豊府中', '大分岩田中', '大分向陽中', '大分中', '宮崎日本大学中', '宮崎学園中', '宮崎西高附属中', '宮崎第一中', '明豊中', '日向学院中'];
+    const ids = { 中3: new Set(g3_tests.map((t) => t.生徒ID)), 中2: new Set(g2_tests.map((t) => t.生徒ID)), 中1: new Set(g1_tests.map((t) => t.生徒ID)) };
+    const shortRoom = (s) => String(s || '').replace(/＋/g, '+').replace(/\s/g, '').replace(/Passion(\+?)$/, 'P$1').replace(/Spirits$/, 'S');
+    const order = { 中3: 0, 中2: 1, 中1: 2 };
+    // 名簿でPとSの区別がない校舎名は、一覧では次のように表示する（11/11 野中さん指定）
+    const ROSTER_ROOM = { 滝尾教室: '滝尾SP', 明野Spirits: '明野アクロスSP', わさだDesaki: 'わさだDesakiSP' };
+    const out = [];
+    for (const r of roster) {
+      const gr = gradeOf(r.学年);
+      if (!gr) continue;
+      if (r.状態 && r.状態 !== '在塾') continue;
+      if (String(r.中学校 || '').split('/').some((x) => IKKAN.includes(x.trim()))) continue;
+      if (ids[gr].has(r.生徒ID)) continue;
+      const other = ['中3', '中2', '中1'].find((g) => g !== gr && ids[g].has(r.生徒ID));
+      out.push({ key: gr + '-' + r.生徒ID, 学年: gr, 校舎: shortRoom(ROSTER_ROOM[String(r.校舎 || '').trim()] || r.校舎), 生徒ID: r.生徒ID, 名前: r.名前, 中学校: r.中学校, 備考: other ? other + 'のタブに登録あり' : '' });
+    }
+    return out.sort((a, b) => order[a.学年] - order[b.学年] || a.校舎.localeCompare(b.校舎, 'ja') || a.生徒ID.localeCompare(b.生徒ID, 'ja', { numeric: true }));
+  },
+});
+dash.calc('gone', {
+  inputs: ['roster', 'g3_tests', 'g2_tests', 'g1_tests'],
+  title: '名簿にいない生徒',
+  description: '定期テストのタブに生徒IDがあるのに、「生徒の名簿」タブにいない生徒（退会の可能性）。',
+  fn: (roster, g3_tests, g2_tests, g1_tests) => {
+    if (!roster.length) return [];
+    const inRoster = new Set(roster.map((r) => r.生徒ID));
+    const shortRoom = (s) => String(s || '').replace(/＋/g, '+').replace(/\s/g, '').replace(/Passion(\+?)$/, 'P$1').replace(/Spirits$/, 'S');
+    const order = { 中3: 0, 中2: 1, 中1: 2 };
+    const m = new Map();
+    for (const [gr, tests] of [['中3', g3_tests], ['中2', g2_tests], ['中1', g1_tests]]) {
+      for (const t of tests) {
+        const id = String(t.生徒ID ?? '').trim();
+        if (!id || inRoster.has(id)) continue;
+        const k = gr + '-' + id;
+        if (!m.has(k)) m.set(k, { key: 'gone-' + k, 学年: gr, 校舎s: [], 生徒ID: id, 名前: t.名前, 中学校: t.中学校 });
+        const room = shortRoom(t.教室);
+        if (room && !m.get(k).校舎s.includes(room)) m.get(k).校舎s.push(room);
+      }
+    }
+    return [...m.values()].map((r) => ({ key: r.key, 学年: r.学年, 校舎: r.校舎s.join('・'), 生徒ID: r.生徒ID, 名前: r.名前, 中学校: r.中学校 }))
+      .sort((a, b) => order[a.学年] - order[b.学年] || a.校舎.localeCompare(b.校舎, 'ja') || a.生徒ID.localeCompare(b.生徒ID, 'ja', { numeric: true }));
+  },
+});
+dash.calc('courses', {
+  inputs: ['class_lessons', 'kobetsu_lessons'],
+  title: '受講科目（クラス・個別）',
+  description: '「受講科目」タブ（通常コースのクラス・個別）を、生徒ID・学年・校舎ごとにまとめ、契約がある教科（国・社・数・理・英。英語演習・数学演習も含む）を受講科目とする。',
+  fn: (class_lessons, kobetsu_lessons) => {
+    const groups = new Map();
+    for (const [kind, rows] of [['クラス', class_lessons], ['個別', kobetsu_lessons]]) {
+      for (const r of rows) {
+        const k = r.生徒ID + '|' + r.学年 + '|' + r.校舎;
+        if (!groups.has(k)) groups.set(k, { 生徒ID: r.生徒ID, 姓: '', 名: '', 学年: r.学年, 校舎: r.校舎, 科目: new Set(), 区分: new Set() });
+        const g = groups.get(k);
+        g.科目.add(r.科目); g.区分.add(kind);
+      }
+    }
+    return [...groups.values()].map((g) => ({ 生徒ID: g.生徒ID, 姓: '', 名: '', 学年: g.学年, 校舎: g.校舎, 最新受講状況: [...g.科目].join(' '), 区分: [...g.区分].join('・') }));
+  },
+});
+dash.calc('judge', {
+  inputs: ['g3_tests', 'g2_tests', 'g1_tests', 'courses'],
+  title: '生徒ごとの過去最高判定',
+  description: '前の学年の科目別最高点（記録がない中1・途中入塾は今年度最初の点数、残り1回なら80点ラインも可）を基準に、今年度の最高点と比べ、受講科目・全5科目について達成か判定（基準点なし／80／90の3通り）。',
+  fn: (g3_tests, g2_tests, g1_tests, courses) => {
+    const SUBJ = ['国', '社', '数', '理', '英'];
+    const MODES = [['なし', null], ['80', 80], ['90', 90]];
+    const norm = (s) => String(s || '').replace(/[\s　]/g, '');
+    const gradeOf = (g) => (String(g).match(/中[１1]/) ? '中1' : String(g).match(/中[２2]/) ? '中2' : String(g).match(/中[３3]/) ? '中3' : '');
+    const byId = new Map(), byName = new Map();
+    for (const c of courses) {
+      const gr = gradeOf(c.学年);
+      if (!gr) continue;
+      const item = { ...c, gr, nm: norm(c.姓 + c.名) };
+      if (c.生徒ID) { if (!byId.has(c.生徒ID)) byId.set(c.生徒ID, []); byId.get(c.生徒ID).push(item); }
+      const k = gr + '|' + item.nm;
+      if (!byName.has(k)) byName.set(k, []); byName.get(k).push(item);
+    }
+    const subjOf = (txt) => {
+      const map = { 国語: '国', 社会: '社', 数学: '数', 算数: '数', 理科: '理', 英語: '英' };
+      const set = new Set();
+      for (const m of String(txt).matchAll(/国語|社会|数学|算数|理科|英語/g)) set.add(map[m[0]]);
+      return SUBJ.filter((s) => set.has(s));
+    };
+    const out = [];
+    for (const [grade, tests0] of [['中3', g3_tests], ['中2', g2_tests], ['中1', g1_tests]]) {
+      const tests = tests0.filter((t) => !t.登録のみ);
+      const lastYear = Math.max(...tests.map((t) => t.学年次));
+      // 各テストが年度の何回目か（1学期期末=1 … 学年末=4）
+      const TESTS_PER_YEAR = 4;
+      const posOf = new Map();
+      for (const y of new Set(tests.map((t) => t.学年次))) {
+        [...new Set(tests.filter((t) => t.学年次 === y).map((t) => t.回))].sort((a, b) => a - b).forEach((no, i) => posOf.set(no, i + 1));
+      }
+      const students = new Map();
+      for (const t of tests) {
+        if (!students.has(t.行)) students.set(t.行, []);
+        students.get(t.行).push(t);
+      }
+      for (const [row, ts] of students) {
+        const s0 = ts[0];
+        // 中高一貫校の生徒は過去最高チェックの対象外（学校名の「/」区切りのどれかが一致したら外す）
+        const IKKAN = ['大分豊府', '大分岩田', '大分向陽', '大分大分', '宮崎日本大学', '宮崎宮崎学園', '宮崎宮崎西附属', '宮崎宮崎第一', '別府明豊', '宮崎日向学院',
+          '大分豊府中', '大分岩田中', '大分向陽中', '大分中', '宮崎日本大学中', '宮崎学園中', '宮崎西高附属中', '宮崎第一中', '明豊中', '日向学院中'];
+        if (String(s0.中学校 || '').split('/').some((x) => IKKAN.includes(x.trim()))) continue;
+        const nm = norm(s0.名前);
+        let cands = (s0.生徒ID && byId.get(s0.生徒ID)) || [];
+        cands = cands.filter((c) => c.gr === grade);
+        // 同じ生徒が複数の教室に載っている（併用）ときは、すべての行の受講科目を合わせる
+        const merge = (rows) => (rows.length ? { ...rows[0], 最新受講状況: rows.map((c) => c.最新受講状況).join(' '), 校舎一覧: rows.map((c) => c.校舎), 行一覧: rows } : null);
+        // 「受講科目」タブは生徒IDで照合する（氏名は使わない）
+        const hit = cands.length ? merge(cands) : null;
+        // わさだPassion+・福間南Passion+ の生徒は、受講状況に関わらず5科目すべてを受講科目とする
+        const ALL5_ROOMS = ['わさだPassion+', '福間南Passion+'];
+        const all5 = ALL5_ROOMS.includes(String(s0.教室 || '').replace(/＋/g, '+').trim());
+        // 教室はテストのタブが正。「受講科目」タブの行のうち、テストのタブと同じ教室の行の科目だけを使う
+        // （違う校舎の行も、同じ校舎でもPassion／Spiritsが違う行も見ない。同じ教室の行がなければ受講科目不明）
+        // 書き方の違い（＋と+、P→Passion、S→Spirits）はそろえる。明野と明野アクロスは別の教室。
+        // 種別（Passion／Spirits）が書かれていない教室名は、その校舎のどちらの種別とも同じ教室とみなす
+        // 「受講科目」タブには明野アクロスの校舎がなく、明野アクロスの生徒（Passion・Spirits）は「明野Spirits」の行に入っている。
+        // そのため、テストのタブで明野アクロスの生徒は「明野Spirits」の行で受講科目を判断する
+        const roomKey = (s) => {
+          const x = String(s || '').replace(/＋/g, '+').replace(/\s/g, '');
+          const m = x.match(/^(.*?)(Passion\+|Passion|Spirits|教室|P|S)?$/);
+          const typ = { P: 'Passion', S: 'Spirits', 教室: '' }[m[2]] ?? (m[2] || '');
+          return [m[1], typ];
+        };
+        const sameRoom = (a, b) => {
+          const [ca, ta] = roomKey(a); const [cb, tb] = roomKey(b);
+          if (cb === '明野アクロス') return ca === '明野' && ta === 'Spirits';
+          return ca === cb && (ta === tb || !ta || !tb);
+        };
+        const own = hit ? (hit.行一覧 || [hit]).filter((c) => sameRoom(c.校舎, s0.教室)) : [];
+        const ownStatus = own.map((c) => c.最新受講状況).join(' ');
+        const taken = all5 ? SUBJ.slice() : own.length ? subjOf(ownStatus) : [];
+        // 「受講科目」タブに同じ教室の契約がない（国・社・数・理・英がない）→ 受講科目不明
+        const known = all5 || (!!hit && taken.length > 0);
+        const d3sum = (arr) => arr.reduce((t, x) => t + x[1], 0);
+        // 画面の教室名は Passion→P、Spirits→S と短く表記する（例：わさだDesakiPassion → わさだDesakiP、わさだPassion+ → わさだP+）
+        const shortRoom = (s) => String(s || '').replace(/＋/g, '+').replace(/\s/g, '').replace(/Passion(\+?)$/, 'P$1').replace(/Spirits$/, 'S');
+        const rec = { key: grade + '-' + row, 学年: grade, 教室: shortRoom(s0.教室), 名前: s0.名前, 生徒ID: s0.生徒ID, 在籍: known ? '在籍' : '受講科目不明', 最新受講状況: ownStatus, 取得科目: known ? taken.join('') : '受講科目不明' };
+        const prevYear = lastYear - 1;
+        // cutoff：今年度の何回目のテストまでを見るか（推移用）。Infinity＝最新まで
+        const scoresAt = (s, cutoff) => {
+          const prev = grade === '中1' ? [] : ts.filter((t) => t.学年次 === prevYear && t[s] != null).map((t) => t[s]);
+          const seq = ts.filter((t) => t.学年次 === lastYear && t[s] != null && (posOf.get(t.回) || 0) <= cutoff).sort((a, b) => a.回 - b.回);
+          if (prev.length) {
+            // 前年度の記録あり：前年度の最高点が基準
+            return { b: Math.max(...prev), n: seq.length ? Math.max(...seq.map((t) => t[s])) : null, rescue: false };
+          }
+          // 前年度の記録なし（中1・途中入塾）：今年度最初のテストが基準、その後のテストで比べる
+          // 基準のテストが年度の3回目（2学期期末）以降＝残り1回なら、点数ライン（80点、90点設定時は90点）でも達成
+          return {
+            b: seq.length ? seq[0][s] : null,
+            n: seq.length > 1 ? Math.max(...seq.slice(1).map((t) => t[s])) : null,
+            rescue: seq.length ? (posOf.get(seq[0].回) || 0) >= TESTS_PER_YEAR - 1 : false,
+          };
+        };
+        const verdictOf = (sc, th) => {
+          if (sc.n == null) return null;
+          if (th != null && sc.n >= th) return true;
+          if (sc.rescue && sc.n >= (th ?? 80)) return true;
+          if (sc.b == null) return null;
+          return sc.n >= sc.b;
+        };
+        // 達成まであと何点（×の科目だけ）：基準点、または80点・90点ラインのうち近い方まで
+        const needOf = (sc, th) => {
+          const c = [sc.b - sc.n];
+          if (th != null) c.push(th - sc.n);
+          if (sc.rescue) c.push((th ?? 80) - sc.n);
+          return Math.max(1, Math.min(...c));
+        };
+        const judgeSet = (set, v) => {
+          const vs = set.map((s) => v[s]).filter((x) => x !== null);
+          if (!vs.length) return '判定不可';
+          return vs.every((x) => x) ? '達成' : '未達成';
+        };
+        const final = {};
+        for (const s of SUBJ) {
+          final[s] = scoresAt(s, Infinity);
+          rec[s + '基準'] = final[s].b;
+          rec[s + '今年'] = final[s].n;
+        }
+        for (const [mk, th] of MODES) {
+          const v = {};
+          for (const s of SUBJ) v[s] = verdictOf(final[s], th);
+          rec['取得判定_' + mk] = known ? judgeSet(taken, v) : '－';
+          rec['全科目判定_' + mk] = judgeSet(SUBJ, v);
+          const needs = (set) => set.filter((s) => v[s] === false).map((s) => [s, needOf(final[s], th)]);
+          const tk = known ? needs(taken) : [], al = needs(SUBJ);
+          // 全科目を持っておき、表では列に収まる分だけ表示して残りを「…」にする（合計点は全科目で計算）
+          const short = (arr) => arr.map(([s, n]) => s + n).join(' ');
+          rec['取得あと_' + mk] = short(tk);
+          rec['取得あと計_' + mk] = tk.length ? d3sum(tk) : null;
+          rec['全あと_' + mk] = short(al);
+          rec['全あと計_' + mk] = al.length ? d3sum(al) : null;
+          for (const s of SUBJ) {
+            const x = v[s], b = final[s].b, n = final[s].n;
+            rec[s + '判定_' + mk] = x === null ? '' : x ? '○' : '×';
+            rec[s + '_' + mk] = (b == null && n == null) ? '' : (b ?? '－') + '→' + (n ?? '－') + (x === null ? '' : x ? ' ○' : ' ×');
+          }
+        }
+        out.push(rec);
+      }
+    }
+    return out;
+  },
+});
+dash.calc('summary', {
+  inputs: ['judge'],
+  title: '学年・教室別の達成数',
+  description: '在籍生について、学年・教室・基準点ごとに達成・未達成の人数と達成率、受講科目ごとの更新率（更新した科目数÷受講科目数）を数えたもの。科目別達成率は受講に関わらず全員で数える。',
+  fn: (judge) => {
+    const out = [];
+    const groups = new Map();
+    for (const r of judge) {
+      for (const gr of [r.学年, '全学年']) for (const room of ['全教室', r.教室]) {
+        const k = gr + '|' + room;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(r);
+      }
+    }
+    for (const [k, rs] of groups) {
+      const [学年, 教室] = k.split('|');
+      for (const 基準 of ['なし', '80', '90']) {
+        const ins = rs.filter((r) => r.在籍 === '在籍');
+      const cnt = (f, v) => ins.filter((r) => r[f + '_' + 基準] === v).length;
+        const a1 = cnt('取得判定', '達成'), m1 = cnt('取得判定', '未達成');
+        const a2 = cnt('全科目判定', '達成'), m2 = cnt('全科目判定', '未達成');
+        // 受講科目ごとの更新率：受講科目（○か×が付いた科目）の数を分母に、○の科目の数を数える
+        let su = 0, sn = 0;
+        for (const r of ins) for (const s of String(r.取得科目)) {
+          const v = r[s + '判定_' + 基準];
+          if (v === '○') { su++; sn++; } else if (v === '×') sn++;
+        }
+        // 科目別達成率：受講に関わらず、その科目に○か×が付いた生徒（受講科目不明の生徒も含む）
+        const bySubj = {};
+        for (const s of ['国', '社', '数', '理', '英']) {
+          const o = rs.filter((r) => r[s + '判定_' + 基準] === '○').length, x = rs.filter((r) => r[s + '判定_' + 基準] === '×').length;
+          bySubj[s + '達成'] = o; bySubj[s + '判定数'] = o + x; bySubj[s + '達成率'] = o + x ? o / (o + x) : null;
+        }
+        out.push({ key: 学年 + '|' + 教室 + '|' + 基準, 学年, 教室, 基準, 在籍生: ins.length, タブなし: rs.length - ins.length, 取得達成: a1, 取得未達成: m1, 取得達成率: a1 + m1 ? a1 / (a1 + m1) : null, 全科目達成: a2, 全科目未達成: m2, 全科目達成率: a2 + m2 ? a2 / (a2 + m2) : null, 取得判定不可: cnt('取得判定', '判定不可'), 全科目判定不可: cnt('全科目判定', '判定不可'), 科目更新: su, 科目判定数: sn, 科目更新率: sn ? su / sn : null, ...bySubj });
+      }
+    }
+    return out;
+  },
+});
+
+</script>
+<script>
+(() => {
+/* ===== 成績チェック（PC版2）：共通（ログイン・上の帯・条件の帯・表・右の詳しい画面） ===== */
+const $ = (id) => document.getElementById(id);
+// append に null・false を渡しても何も足さない（条件つきの部品を書きやすくするため）
+{ const ap = Element.prototype.append; Element.prototype.append = function (...k) { return ap.apply(this, k.filter((x) => x != null && x !== false)); }; }
+// 要素を作る：h('div', { class: 'x', text: '…', onclick: fn, title: '…', style: '…' }, 子…)
+function h(tag, a, ...kids) {
+  const e = tag === 'svg' || tag === 'circle' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  if (a) for (const k of Object.keys(a)) {
+    const v = a[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.setAttribute('class', v);
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const jget = (k, d) => { try { const v = JSON.parse(store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const uniq = (a) => [...new Set(a)].sort((x, y) => String(x).localeCompare(String(y), 'ja'));
+const nsp = (s) => String(s || '').replace(/[\s　]/g, '');
+const pct = (a, n) => (n ? Math.round((a / n) * 100) : null);
+const call = (name, ...args) => new Promise((ok, ng) => {
+  if (!(window.google && google.script && google.script.run)) return ng(new Error('Apps Script 上で開いてください'));
+  google.script.run.withSuccessHandler(ok).withFailureHandler((e) => ng(new Error(e && e.message ? e.message : String(e))))[name](...args);
+});
+const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); };
+
+// 教室名：同じ教室で指導している P と S は1つの教室（◯◯SP）として見せる（過去最高・内申点。スマホ版と同じ）
+const GROUP = { わさだDesakiP: 'わさだDesakiSP', わさだDesakiS: 'わさだDesakiSP', 滝尾P: '滝尾SP', 滝尾S: '滝尾SP', 明野アクロスP: '明野アクロスSP', 明野アクロスS: '明野アクロスSP' };
+const grp = (r) => GROUP[r] || r;
+// ほかの画面の教室名（滝尾SP・滝尾P など）を、この画面の教室名に当てる。SP は S と P の両方
+const cutRoom = (x) => { const m = String(x || '').replace(/＋/g, '+').match(/^(.*?)(SP|P\+|P|S|教室)?$/); return [m[1], m[2] === '教室' ? '' : (m[2] || '')]; };
+const sameRoom = (a, b) => { const x = cutRoom(a), y = cutRoom(b); if (x[0] !== y[0]) return false; if (!x[1] || !y[1] || x[1] === y[1]) return true; return (x[1] === 'SP' && /^(S|P)$/.test(y[1])) || (y[1] === 'SP' && /^(S|P)$/.test(x[1])); };
+const GORDER = { 中3: 0, 中2: 1, 中1: 2 };
+const GRADES = ['中3', '中2', '中1'];
+
+const S = {
+  session: null, tab: null, data: {}, busy: {}, err: {}, at: {},
+  shared: null,   // 3画面で共通の教室の選択（null＝全教室。配列＝選んだ教室）
+  none: false,    // 「全教室」のチェックを外して、何も選んでいない
+  favT: {},       // 前に選んだ教室 → 時刻
+  grades: {}, q: {}, limit: 150, last: Date.now(),
+};
+const TABS = {};   // 各画面（kako・kamoku・naishin）が自分を登録する
+
+/* ---------- 教室の選択（3画面で共通・ログインした人ごとにこのブラウザに保存） ---------- */
+const FAV_DAYS = 30;
+const roomKey = () => 'pc2.rooms|' + (S.session ? S.session.id : '');
+const favKey = () => 'pc2.favrooms|' + (S.session ? S.session.id : '');
+const favList = () => {
+  const from = Date.now() - FAV_DAYS * 864e5;
+  Object.keys(S.favT).forEach((r) => { if (!(S.favT[r] >= from)) delete S.favT[r]; });
+  return Object.keys(S.favT).sort((a, b) => S.favT[b] - S.favT[a]);
+};
+// この画面の教室一覧のうち、選んでいる教室（[]＝全教室）。何も選んでいないときは null
+function picksFor(rooms) {
+  if (S.none) return null;
+  if (!S.shared || !S.shared.length) return [];
+  const p = rooms.filter((r) => S.shared.some((w) => sameRoom(w, r)));
+  return p.length === rooms.length ? [] : p;
+}
+function setPicks(p, rooms) {
+  S.none = p === null;
+  S.shared = p && p.length && p.length < rooms.length ? p.slice() : null;
+  store.set(roomKey(), JSON.stringify(S.shared));
+  if (S.shared) { const now = Date.now(); S.shared.forEach((r, i) => { S.favT[r] = now - i; }); favList(); store.set(favKey(), JSON.stringify(S.favT)); }
+  S.limit = 150;
+  render();
+}
+const roomLabel = (list) => (list.length <= 2 ? list.join('・') : list[0] + ' ほか' + (list.length - 1) + '教室');
+const ICON_ROOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>';
+function roomPicker(rooms, allText) {
+  const box = h('div', { class: 'rooms' });
+  if (rooms.length < 2) { box.append(h('span', { class: 'rtag', text: rooms[0] || allText })); return box; }
+  const picks = picksFor(rooms);
+  const btn = h('button', { type: 'button', class: 'rooms-btn' });
+  btn.innerHTML = ICON_ROOM;
+  btn.append(h('span', { class: 'rooms-txt', text: picks === null ? '教室を選んでいません' : !picks.length ? allText : picks.join('・') }));
+  if (picks && picks.length > 1) btn.append(h('span', { class: 'rooms-n', text: picks.length }));
+  btn.title = picks && picks.length ? picks.join('・') : allText;
+  const pop = h('div', { class: 'rooms-pop', hidden: true });
+  const draw = () => {
+    const now = picksFor(rooms);
+    const list = h('div', { class: 'rooms-list' });
+    const all = h('input', { type: 'checkbox' }); all.checked = now !== null && !now.length;
+    all.onchange = () => setPicks(all.checked ? [] : null, rooms);
+    list.append(h('label', { class: 'all' + (all.checked ? ' on' : '') }, all, allText));
+    const fav = favList(), top = [];
+    fav.forEach((f) => rooms.forEach((r) => { if (sameRoom(f, r) && !top.includes(r)) top.push(r); }));
+    const order = top.length && top.length < rooms.length ? top.concat(rooms.filter((r) => !top.includes(r))) : rooms;
+    order.forEach((r, i) => {
+      if (top.length && top.length < rooms.length && i === 0) list.append(h('div', { class: 'rooms-sec', text: '前に選んだ教室' }));
+      if (top.length && top.length < rooms.length && i === top.length) list.append(h('div', { class: 'rooms-sec', text: 'そのほかの教室' }));
+      const c = h('input', { type: 'checkbox' }); c.checked = now !== null && (!now.length || now.includes(r));
+      c.onchange = () => {
+        const cur = now === null ? [] : now.length ? now : rooms.slice();
+        const p = c.checked ? cur.concat(r) : cur.filter((x) => x !== r);
+        setPicks(p.length ? (p.length === rooms.length ? [] : p) : null, rooms);
+      };
+      list.append(h('label', { class: c.checked ? 'on' : '' }, c, r));
+    });
+    pop.replaceChildren(h('div', { class: 'rooms-head', text: '教室を選ぶ（いくつでも。3つの画面で共通）' }), list);
+  };
+  btn.onclick = (e) => { e.stopPropagation(); const open = pop.hidden; closePops(); if (open) { draw(); pop.hidden = false; box.classList.add('open'); } };
+  pop.onclick = (e) => e.stopPropagation();
+  box.append(btn, pop);
+  return box;
+}
+const closePops = () => document.querySelectorAll('.rooms.open').forEach((b) => { b.classList.remove('open'); b.querySelector('.rooms-pop').hidden = true; });
+document.addEventListener('click', closePops);
+
+/* ---------- 学年ボタン：押した学年に切り替え。Shift＋クリックで範囲、Ctrl（Macは⌘）＋クリックで1つずつ足す・外す ---------- */
+function gradeSeg(tab) {
+  const seg = h('div', { class: 'seg' });
+  let anchor = null;
+  GRADES.forEach((g, i) => {
+    const b = h('button', { type: 'button', 'aria-pressed': String(S.grades[tab].includes(g)), text: g });
+    b.addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault(); });
+    b.addEventListener('contextmenu', (e) => { if (e.ctrlKey) { e.preventDefault(); b.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true })); } });
+    b.addEventListener('click', (e) => {
+      let now = S.grades[tab].slice();
+      anchor = S.anchor && S.anchor[tab];
+      if (e.shiftKey && anchor && anchor !== g) { const a = GRADES.indexOf(anchor); now = GRADES.slice(Math.min(a, i), Math.max(a, i) + 1); }
+      else if (e.ctrlKey || e.metaKey) { if (now.includes(g)) { if (now.length > 1) now = now.filter((x) => x !== g); } else now = now.concat(g); (S.anchor = S.anchor || {})[tab] = g; }
+      else { now = [g]; (S.anchor = S.anchor || {})[tab] = g; }
+      S.grades[tab] = GRADES.filter((x) => now.includes(x));
+      store.set('pc2.grades.' + tab, JSON.stringify(S.grades[tab]));
+      S.limit = 150;
+      render();
+    });
+    seg.append(b);
+  });
+  const hint = h('span', { class: 'ghint' });
+  hint.innerHTML = '<b>複数選択</b>は <kbd>Ctrl</kbd> / <kbd>⌘</kbd> ＋クリック';
+  return h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '学年' }), seg, hint);
+}
+// ボタンの並び（1つだけ選ぶ）
+function segOne(items, cur, onPick, cls) {
+  const seg = h('div', { class: 'seg' + (cls ? ' ' + cls : '') });
+  items.forEach(([v, t]) => seg.append(h('button', { type: 'button', 'aria-pressed': String(v === cur), text: t, onclick: () => onPick(v) })));
+  return seg;
+}
+function searchBox(tab) {
+  const box = h('div', { class: 'search' });
+  box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  const inp = h('input', { type: 'search', placeholder: '名前で探す' });
+  inp.value = S.q[tab] || '';
+  inp.addEventListener('input', () => { S.q[tab] = inp.value.trim(); S.limit = 150; renderView(); });
+  box.append(inp);
+  return box;
+}
+const matchQ = (tab, name) => { const q = nsp(S.q[tab]); return !q || nsp(name).includes(q); };
+
+/* ---------- 画面の組み立て ---------- */
+function render() {
+  if (!S.session) return;
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
+  renderFilters();
+  renderView();
+}
+function renderFilters() {
+  const T = TABS[S.tab], f = $('filters');
+  f.replaceChildren();
+  const ready = !!S.data[S.tab];
+  if (ready) {
+    const rooms = T.rooms();
+    f.append(h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '教室' }), roomPicker(rooms, T.allText())));
+    f.append(gradeSeg(S.tab));
+    (T.controls ? T.controls() : []).forEach((c) => f.append(c));
+    f.append(searchBox(S.tab));
+  }
+  const reload = h('button', { type: 'button', class: 'ibtn', title: 'スプレッドシートを読み直す', onclick: () => load(S.tab, true) });
+  reload.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>読み直す';
+  f.append(h('div', { class: 'fright' }, S.at[S.tab] ? h('span', { class: 'at', text: S.at[S.tab] + ' に読み込み' }) : null, reload, h('button', { type: 'button', class: 'ibtn', text: '？ 見方', onclick: () => showHelp(T.help()) })));
+}
+function renderView() {
+  const v = $('view');
+  if (!S.session) return;
+  const tab = S.tab;
+  if (S.err[tab]) { v.replaceChildren(h('div', { class: 'err', text: '読み込めませんでした：' + S.err[tab] })); return; }
+  if (!S.data[tab]) { v.replaceChildren(h('div', { class: 'loading' }, h('i'), 'スプレッドシートを読み込んでいます…')); return; }
+  const y = window.scrollY;
+  v.replaceChildren(...TABS[tab].view());
+  window.scrollTo(0, y);
+}
+async function load(tab, refresh) {
+  if (!S.session) return;
+  if (S.busy[tab] && !refresh) return;
+  if (refresh) { S.data[tab] = null; }
+  S.err[tab] = null; S.busy[tab] = true;
+  if (tab === S.tab) render();
+  try {
+    const d = await call(TABS[tab].server, S.session.token);
+    if (!S.session) return;
+    TABS[tab].init(d);
+    S.data[tab] = true;
+    const n = new Date();
+    S.at[tab] = (n.getMonth() + 1) + '/' + n.getDate() + ' ' + n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0');
+  } catch (e) {
+    const t = String(e.message || e).replace(/^Error:\s*/, '');
+    if (/ログインし直して|期限が切れ/.test(t)) { S.busy[tab] = false; logout(t); return; }
+    S.err[tab] = t;
+  }
+  S.busy[tab] = false;
+  if (tab === S.tab) render();
+}
+function openTab(tab) {
+  closeDrawer();
+  S.tab = tab; store.set('pc2.tab', tab); S.limit = 150;
+  window.scrollTo(0, 0);
+  if (!S.data[tab]) load(tab);
+  render();
+}
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+/* ---------- 表（見出しを押すと並べ替え） ---------- */
+// cols：[{ k, label, cls, sort: (行) => 値 }]。st：{ k, dir }（dir 1＝小さい順）。既定の並びは k=null
+function sortHead(cols, st, onChange) {
+  const tr = h('tr');
+  cols.forEach((c) => {
+    const th = h('th', { class: (c.cls || '') + (c.sort ? ' sortable' : ''), title: c.sort ? '押すと並べ替え（もう一度押すと逆順、3回目で元の並び）' : null }, c.label);
+    if (c.sort) {
+      if (st.k === c.k) th.append(h('span', { class: 'arr', text: st.dir > 0 ? '▲' : '▼' }));
+      th.onclick = () => { if (st.k !== c.k) { st.k = c.k; st.dir = c.first || -1; } else if (st.dir === (c.first || -1)) st.dir = -st.dir; else st.k = null; renderView(); };
+    }
+    tr.append(th);
+  });
+  return h('thead', null, tr);
+}
+function sortRows(rows, cols, st) {
+  const c = cols.find((x) => x.k === st.k && x.sort);
+  if (!c) return rows;
+  const val = (r) => { const v = c.sort(r); return v == null || v === '' ? null : v; };
+  return rows.slice().sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y, 'ja') : x - y) * st.dir;
+  });
+}
+function moreBtn(n) {
+  if (n <= S.limit) return '';
+  return h('button', { type: 'button', class: 'more', text: 'さらに表示（残り ' + (n - S.limit) + '人）', onclick: () => { S.limit += 300; renderView(); } });
+}
+// 輪のグラフ（割合）
+function ring(p, color, size) {
+  size = size || 86;
+  const r = 36, c = 2 * Math.PI * r;
+  const svg = h('svg', { viewBox: '0 0 86 86', width: size, height: size, class: 'ring' });
+  svg.append(h('circle', { cx: 43, cy: 43, r, fill: 'none', stroke: '#eef2f8', 'stroke-width': 10 }));
+  if (p != null && p > 0) svg.append(h('circle', { cx: 43, cy: 43, r, fill: 'none', stroke: color, 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-dasharray': (c * Math.min(p, 1)).toFixed(1) + ' ' + c.toFixed(1), transform: 'rotate(-90 43 43)' }));
+  const t = h('text', null); // SVG の text は名前空間が要る
+  const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  tx.setAttribute('x', 43); tx.setAttribute('y', 49); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', 19); tx.setAttribute('font-weight', 900); tx.setAttribute('fill', '#123572');
+  tx.textContent = p == null ? '－' : Math.round(p * 100) + '%';
+  svg.append(tx);
+  return svg;
+}
+// 横棒（items：[{ label, value(0〜1), text, sub, on, onclick, title }]）
+function hbars(items, avg) {
+  const box = h('div', { class: 'hbars' });
+  items.forEach((it) => {
+    const fill = h('div', { class: 'fill', style: 'width:' + Math.max(0, Math.min(1, it.value || 0)) * 100 + '%' + (it.color ? ';background:' + it.color : '') });
+    const track = h('div', { class: 'track' }, fill, avg != null ? h('div', { class: 'avgline', style: 'left:' + avg * 100 + '%', title: '全体 ' + Math.round(avg * 100) + '%' }) : null);
+    box.append(h('div', { class: 'row', title: it.title || null, onclick: it.onclick || null, style: it.onclick ? null : 'cursor:default' },
+      h('div', { class: 'lab' + (it.on ? ' on' : ''), text: it.label }), track, h('div', { class: 'val' }, it.text, it.sub ? h('small', { text: it.sub }) : null)));
+  });
+  return box;
+}
+
+/* ---------- 右から出る詳しい画面（↑↓・前／次で生徒を送れる） ---------- */
+const D = { list: [], i: -1, draw: null };
+function openDrawer(list, i, draw) {
+  D.list = list; D.i = i; D.draw = draw;
+  $('shade').hidden = false; $('drawer').hidden = false;
+  drawDrawer();
+}
+function drawDrawer() {
+  const dr = $('drawer');
+  const item = D.list[D.i];
+  if (!item) { closeDrawer(); return; }
+  const body = h('div', { class: 'dbody' });
+  const head = h('div', { class: 'dhead' });
+  const title = D.draw(item, body, head);
+  const nav = h('div', { class: 'dnav' },
+    h('button', { type: 'button', class: 'ibtn', text: '‹ 前', title: '前の生徒（↑キー）', disabled: D.i <= 0 ? true : null, onclick: () => step(-1) }),
+    h('button', { type: 'button', class: 'ibtn', text: '次 ›', title: '次の生徒（↓キー）', disabled: D.i >= D.list.length - 1 ? true : null, onclick: () => step(1) }));
+  head.append(nav, h('span', { class: 'at', text: (D.i + 1) + ' / ' + D.list.length }), h('button', { type: 'button', class: 'x', text: '×', title: '閉じる（Esc）', onclick: closeDrawer }));
+  dr.replaceChildren(head, body);
+  document.querySelectorAll('table.t tbody tr.sel').forEach((r) => r.classList.remove('sel'));
+  return title;
+}
+const step = (d) => { const j = D.i + d; if (j >= 0 && j < D.list.length) { D.i = j; drawDrawer(); } };
+function closeDrawer() { $('shade').hidden = true; $('drawer').hidden = true; D.list = []; if (D.onClose) { const f = D.onClose; D.onClose = null; f(); } }
+$('shade').onclick = closeDrawer;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (!$('help').hidden) $('help').hidden = true; else if (!$('drawer').hidden) closeDrawer(); closePops(); return; }
+  if ($('drawer').hidden || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+});
+
+/* ---------- 見方 ---------- */
+function showHelp(nodes) {
+  const box = h('div', { class: 'hbox' }, ...nodes, h('button', { type: 'button', class: 'close', text: 'とじる', onclick: () => { $('help').hidden = true; } }));
+  $('help').replaceChildren(box); $('help').hidden = false;
+}
+$('help').addEventListener('click', (e) => { if (e.target === $('help')) $('help').hidden = true; });
+const ul = (...items) => h('ul', null, ...items.map((x) => h('li', null, x)));
+
+/* ---------- ログイン・ログアウト ---------- */
+const idIn = $('gate-id'), pwIn = $('gate-pw'), okBtn = $('gate-ok'), msg = $('gate-msg');
+function ask(m) { $('app').hidden = true; $('gate').hidden = false; msg.textContent = m || ''; okBtn.disabled = false; okBtn.textContent = 'ログイン'; idIn.focus(); }
+async function login() {
+  const id = idIn.value.trim(), pw = pwIn.value;
+  if (!id || !pw) { msg.textContent = 'IDとパスワードを入力してください'; return; }
+  okBtn.disabled = true; okBtn.textContent = '確認しています…'; msg.textContent = '';
+  try {
+    S.session = await call('pcLogin', id, pw);
+    pwIn.value = '';
+    S.last = Date.now();
+    const sh = jget(roomKey(), null); S.shared = Array.isArray(sh) && sh.length ? sh.map(String) : null; S.none = false;
+    const fv = jget(favKey(), {}); S.favT = fv && typeof fv === 'object' && !Array.isArray(fv) ? fv : {};
+    Object.keys(TABS).forEach((t) => { const g = jget('pc2.grades.' + t, null); S.grades[t] = Array.isArray(g) && g.length && g.every((x) => GRADES.includes(x)) ? GRADES.filter((x) => g.includes(x)) : TABS[t].grades0.slice(); });
+    $('who').textContent = S.session.id + '（' + (S.session.all ? '全教室' : S.session.rooms.join('・')) + '）';
+    $('gate').hidden = true; $('app').hidden = false;
+    const t0 = store.get('pc2.tab');
+    openTab(TABS[t0] ? t0 : 'kako');
+  } catch (e) {
+    pwIn.value = '';
+    ask(String(e.message || e).replace(/^Error:\s*/, ''));
+  }
+}
+okBtn.onclick = login;
+pwIn.onkeydown = (e) => { if (e.key === 'Enter') login(); };
+idIn.onkeydown = (e) => { if (e.key === 'Enter') pwIn.focus(); };
+function logout(m) {
+  const tok = S.session && S.session.token;
+  S.session = null; S.data = {}; S.err = {}; S.busy = {}; S.at = {}; S.q = {};
+  Object.values(TABS).forEach((T) => T.stop && T.stop());
+  closeDrawer(); $('help').hidden = true;
+  $('view').replaceChildren(); $('filters').replaceChildren();
+  if (tok) call('pcLogout', tok).catch(() => {});
+  idIn.value = ''; pwIn.value = '';
+  ask(m || '');
+}
+$('logout').onclick = () => logout('');
+// 10分間まったく操作がなければ、自動でログアウトする
+const IDLE_MS = 10 * 60 * 1000;
+['pointerdown', 'keydown', 'wheel', 'input', 'scroll'].forEach((ev) => window.addEventListener(ev, () => { S.last = Date.now(); }, { passive: true, capture: true }));
+const idle = () => { if (S.session && Date.now() - S.last >= IDLE_MS) logout('10分間操作がなかったため、ログアウトしました'); };
+setInterval(idle, 15000);
+document.addEventListener('visibilitychange', idle);
+window.addEventListener('focus', idle);
+
+/* ===== 過去最高チェック（判定はスマホ版と同じ：kako_logic の judge・missing・gone） ===== */
+(() => {
+  const MODE = 'なし';
+  const SUBJ = ['国', '社', '数', '理', '英'];
+  const st = { list: 'take_ng', sort: { k: null, dir: -1 }, found: [], info: {}, judge: [], ok: false, msg: '' };
+  const LISTS = {
+    take_ng: { title: '受講科目で まだの生徒', note: '過去最高まで、あと何点（合計）が少ない順です。', f: (r) => r.在籍 === '在籍' && r['取得判定_' + MODE] === '未達成', near: '取得' },
+    take_ok: { title: '受講科目で 達成した生徒', f: (r) => r.在籍 === '在籍' && r['取得判定_' + MODE] === '達成' },
+    all_ng: { title: '全5科目で まだの生徒', note: '過去最高まで、あと何点（合計）が少ない順です。', f: (r) => r.在籍 === '在籍' && r['全科目判定_' + MODE] === '未達成', near: '全', five: true },
+    all_ok: { title: '全5科目で 達成した生徒', f: (r) => r.在籍 === '在籍' && r['全科目判定_' + MODE] === '達成', five: true },
+    known: { title: '判定した在籍生', f: (r) => r.在籍 === '在籍' },
+    every: { title: '全員', f: () => true },
+    unknown: { title: '受講科目不明の生徒', note: '受講科目タブ（通常コースのクラス・個別。体験コマを除く）に国・社・数・理・英がない生徒です。5科目すべてを表示します。', f: (r) => r.在籍 !== '在籍', five: true },
+    na: { title: '判定不可の生徒', note: '比べる点数がまだない生徒です。', f: (r) => r.在籍 === '在籍' && r['取得判定_' + MODE] === '判定不可' },
+    missing: { title: '成績表への登録漏れ', note: '在籍になっているのに★◯年度卒業生・テスト成績に名前がない生徒です。', src: 'missing' },
+    gone: { title: '成績表での削除漏れ', note: '★◯年度卒業生・テスト成績に名前があるのに、在籍になっていない生徒です（退会の可能性）。', src: 'gone' },
+  };
+  const roomHit = (shown, room) => {
+    const cut = (x) => { const m = String(x || '').match(/^(.*?)(SP|P\+|P|S|教室)?$/); return [m[1], m[2] === '教室' ? '' : (m[2] || '')]; };
+    const a = cut(shown), b = cut(room);
+    if (a[0] !== b[0]) return false;
+    if (!a[1] || !b[1] || a[1] === b[1]) return true;
+    return (a[1] === 'SP' && (b[1] === 'S' || b[1] === 'P')) || (b[1] === 'SP' && (a[1] === 'S' || a[1] === 'P'));
+  };
+  const rooms = () => (S.session.all ? st.found : uniq((S.session.rooms || []).map(grp)));
+  const picks = () => picksFor(rooms());
+  const inRoom = (room) => { const p = picks(); return p !== null && (!p.length || p.includes(grp(room))); };
+  const base = () => st.judge.filter((r) => S.grades.kako.includes(r.学年) && inRoom(r.教室));
+  const rosterRows = (key) => {
+    const d = dash.data(LISTS[key].src);
+    if (d.status !== 'ok') return [];
+    const p = picks();
+    if (p === null) return [];
+    return d.data.filter((r) => r.名前 !== '（集計用）' && S.grades.kako.includes(r.学年) && (!p.length || p.some((w) => String(r.校舎 || '').split('・').some((x) => roomHit(x, w)))));
+  };
+  const rowsOf = (key) => {
+    const L = LISTS[key];
+    if (L.src) return rosterRows(key);
+    const rows = base().filter(L.f);
+    const by = (r) => (L.near ? r[L.near + 'あと計_' + MODE] ?? 9999 : 0);
+    return rows.sort((a, b) => by(a) - by(b) || GORDER[a.学年] - GORDER[b.学年] || String(a.名前).localeCompare(String(b.名前), 'ja'));
+  };
+  const known = (r) => r.在籍 === '在籍';
+  const verdict = (r, five) => (five || !known(r) ? r['全科目判定_' + MODE] : r['取得判定_' + MODE]);
+  const atoOf = (r, five) => String((five || !known(r) ? r['全あと_' + MODE] : r['取得あと_' + MODE]) || '').split(' ').filter(Boolean).map((x) => [x.charAt(0), Number(x.slice(1))]);
+  const atoSum = (r, five) => (five || !known(r) ? r['全あと計_' + MODE] : r['取得あと計_' + MODE]);
+  const vchip = (r, five) => {
+    if (!known(r) && !five) return h('span', { class: 'chip none', text: '受講科目不明' });
+    const v = verdict(r, five);
+    return h('span', { class: 'chip ' + (v === '達成' ? 'ok' : v === '未達成' ? 'ng' : 'none'), text: v === '達成' ? '🎉 達成' : v === '未達成' ? 'まだ' : '判定不可' });
+  };
+  const subjCell = (r, s, five) => {
+    const txt = String(r[s + '_' + MODE] ?? '');
+    const m = txt.match(/^(.*?)(?: ([○×]))?$/);
+    const on = five || !known(r) || String(r.取得科目).includes(s);
+    const cls = 'kc ' + (m[2] === '×' ? 'ng' : m[2] === '○' ? 'ok' : 'na') + (on ? '' : ' off');
+    return h('span', { class: cls, title: on ? '左が基準点（前の学年の最高点）、右が今年度の最高点' : '受講していない科目' }, h('b', { text: (m[1] || '－') }), h('span', { text: m[2] === '○' ? '達成' : m[2] === '×' ? 'まだ' : on ? '' : '受講なし' }));
+  };
+
+  /* ---- 上の集計 ---- */
+  function kpis() {
+    const n = {};
+    Object.keys(LISTS).forEach((k) => { n[k] = rowsOf(k).length; });
+    const kbtn = (k, cls, label) => h('button', { type: 'button', class: 'kbtn ' + cls + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, label, h('b', { text: n[k] }), '人');
+    const card1 = h('div', { class: 'card kpi' }, ring(n.take_ok + n.take_ng ? n.take_ok / (n.take_ok + n.take_ng) : null, '#17824a'),
+      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '受講科目で過去最高（達成率）' }),
+        h('div', { class: 'kbtns' }, kbtn('take_ng', 'ng', '🔥 まだ'), kbtn('take_ok', 'ok', '🎉 達成'))));
+    const card2 = h('div', { class: 'card kpi' }, ring(n.all_ok + n.all_ng ? n.all_ok / (n.all_ok + n.all_ng) : null, '#3d7be0'),
+      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '全5科目で過去最高（達成率）' }),
+        h('div', { class: 'kbtns' }, kbtn('all_ng', 'ng', 'まだ'), kbtn('all_ok', 'ok', '達成'))));
+    const tile = (k, label, cls) => h('button', { type: 'button', class: 'tile ' + (cls || '') + (st.list === k ? ' on' : ''), onclick: () => pick(k) }, h('i', { text: label }), h('b', null, String(n[k]), h('small', { text: '人' })));
+    const card3 = h('div', { class: 'card' }, h('h3', null, 'そのほか'),
+      h('div', { class: 'tiles', style: 'margin-top:8px' }, tile('known', '判定した在籍生'), tile('every', '全員'), tile('unknown', '受講科目不明', n.unknown ? 'warn' : ''), tile('na', '判定不可'), tile('missing', '登録漏れ', n.missing ? 'warn' : ''), tile('gone', '削除漏れ', n.gone ? 'warn' : '')));
+    return h('div', { class: 'grid', style: 'grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr)' }, card1, card2, card3);
+  }
+  /* ---- グラフ：科目別・学年別の達成率、あと少しの生徒（選んだ教室の中だけ。教室同士は比べない） ---- */
+  function charts() {
+    const rows = base().filter((r) => known(r));
+    const rate = (rs) => { const a = rs.filter((r) => r['取得判定_' + MODE] === '達成').length, b = rs.filter((r) => r['取得判定_' + MODE] === '未達成').length; return { a, n: a + b, p: a + b ? a / (a + b) : null }; };
+    // 科目別：その科目を受講している生徒のうち、過去最高を取れた割合（○÷（○＋×））
+    const bySubj = SUBJ.map((s) => {
+      let a = 0, n = 0;
+      rows.forEach((r) => { if (!String(r.取得科目).includes(s)) return; const v = r[s + '判定_' + MODE]; if (v === '○') { a++; n++; } else if (v === '×') n++; });
+      return { s, a, n, p: n ? a / n : null };
+    });
+    const byGrade = GRADES.filter((g) => S.grades.kako.includes(g)).map((g) => ({ g, ...rate(rows.filter((r) => r.学年 === g)) }));
+    const SNAME = { 国: '国語', 社: '社会', 数: '数学', 理: '理科', 英: '英語' };
+    const c1 = h('div', { class: 'card' }, h('h3', null, '科目別の達成率', h('small', { text: 'その科目を受講している生徒のうち、過去最高を取れた割合' })),
+      h('div', { style: 'margin-top:10px' }, hbars(bySubj.map((x) => ({ label: SNAME[x.s], value: x.p || 0, text: x.p == null ? '－' : Math.round(x.p * 100) + '%', sub: x.a + '/' + x.n + '人', color: '#3d7be0', title: SNAME[x.s] + '：受講' + x.n + '人中 ' + x.a + '人が達成' })))),
+      byGrade.length > 1 ? h('h3', { style: 'margin-top:18px' }, '学年別の達成率', h('small', { text: '受講科目で過去最高' })) : null,
+      byGrade.length > 1 ? h('div', { style: 'margin-top:10px' }, hbars(byGrade.map((x) => ({ label: x.g, value: x.p || 0, text: x.p == null ? '－' : Math.round(x.p * 100) + '%', sub: x.a + '/' + x.n + '人', color: '#17824a' })))) : null);
+    // あと少しで過去最高（受講科目、あと合計が少ない順）
+    const near = rowsOf('take_ng').slice(0, 8);
+    const c2 = h('div', { class: 'card' }, h('h3', null, '🔥 あと少しで過去最高', h('small', { text: '受講科目で、あと何点（合計）が少ない順。押すとくわしく' })));
+    if (!near.length) c2.append(h('div', { class: 'empty', text: rows.length ? '🎉 全員が達成しています！' : '判定した生徒がいません' }));
+    else {
+      const all = rowsOf('take_ng');
+      const tb = h('tbody', null, ...near.map((r, i) => h('tr', { onclick: () => openDrawer(all, i, drawer) },
+        h('td', null, h('span', { class: 'gtag', text: r.学年 })), h('td', { class: 'nm', text: r.名前 }),
+        h('td', null, h('div', { class: 'ato' }, h('span', { class: 'atot' }, 'あと' + atoSum(r, false) + '点'), ...atoOf(r, false).map(([s, n]) => h('span', { text: s + ' ' + n })))))));
+      c2.append(h('table', { class: 't', style: 'margin-top:6px' }, tb));
+    }
+    return h('div', { class: 'grid g-2' }, c1, c2);
+  }
+  /* ---- 一覧の表 ---- */
+  function table() {
+    const L = LISTS[st.list];
+    let rows = rowsOf(st.list).filter((r) => matchQ('kako', r.名前));
+    const showRoom = rooms().length > 1;
+    const card = h('div', { class: 'card tablecard' });
+    card.append(h('div', { class: 'thead' }, h('h2', { text: L.title }), h('span', { class: 'cnt', text: rows.length + '人' }), h('span', { class: 'note', text: [S.grades.kako.length === 3 ? '' : S.grades.kako.join('・'), L.note || ''].filter(Boolean).join('　') }),
+      L.src ? null : h('span', { class: 'legend' }, h('span', null, h('span', { class: 'kc ok', style: 'min-width:0;padding:0 6px' }, h('b', { text: '96→98' })), '左＝基準点（前の学年の最高）、右＝今年度の最高'), h('span', null, h('span', { class: 'kc off', style: 'min-width:0;padding:0 6px' }, h('b', { text: '70→65' })), '薄い＝受講していない科目'))));
+    let cols, tr;
+    if (L.src) {
+      cols = [{ k: 'g', label: '学年', sort: (r) => GORDER[r.学年], first: 1 }, { k: 'n', label: '名前', sort: (r) => r.名前, first: 1 }, { k: 'r', label: '校舎', sort: (r) => r.校舎, first: 1 }, { k: 's', label: '中学校' }, { k: 'id', label: '生徒ID' }, { k: 'b', label: '備考' }];
+      rows = sortRows(rows, cols, st.sort);
+      tr = (r) => h('tr', { style: 'cursor:default' }, h('td', null, h('span', { class: 'gtag', text: r.学年 })), h('td', { class: 'nm', text: r.名前 }), h('td', { class: 'rtag', text: r.校舎 }), h('td', { text: r.中学校 || '' }), h('td', { class: 'rtag', text: r.生徒ID || '' }), h('td', { class: 'rtag', text: r.備考 || '' }));
+    } else {
+      const five = !!L.five;
+      cols = [{ k: 'g', label: '学年', sort: (r) => GORDER[r.学年], first: 1 }, { k: 'n', label: '名前', sort: (r) => r.名前, first: 1 }];
+      if (showRoom) cols.push({ k: 'r', label: '教室', sort: (r) => r.教室, first: 1 });
+      cols.push({ k: 'v', label: '判定' }, { k: 'a', label: '過去最高まで あと', sort: (r) => atoSum(r, five), first: 1 });
+      SUBJ.forEach((s) => cols.push({ k: s, label: s, cls: 'c', sort: (r) => r[s + '今年'] }));
+      rows = sortRows(rows, cols, st.sort);
+      tr = (r, i, all) => {
+        const ato = verdict(r, five) === '未達成' ? atoOf(r, five) : [];
+        const t = h('tr', { onclick: () => openDrawer(all, i, drawer) },
+          h('td', null, h('span', { class: 'gtag', text: r.学年 })), h('td', { class: 'nm', text: r.名前 }),
+          showRoom ? h('td', { class: 'rtag', text: r.教室 }) : null,
+          h('td', null, vchip(r, five)),
+          h('td', null, ato.length ? h('div', { class: 'ato' }, h('span', { class: 'atot' }, '計' + atoSum(r, five)), ...ato.map(([s, n]) => h('span', { text: s + ' ' + n }))) : null),
+          ...SUBJ.map((s) => h('td', { class: 'c' }, subjCell(r, s, five))));
+        return t;
+      };
+    }
+    const shown = rows.slice(0, S.limit);
+    const tb = h('tbody', null, ...shown.map((r, i) => tr(r, i, rows)));
+    card.append(rows.length ? h('div', { class: 'tscroll' }, h('table', { class: 't' }, sortHead(cols, st.sort, () => {}), tb)) : h('div', { class: 'empty', text: S.q.kako ? '「' + S.q.kako + '」の生徒はいません' : '該当する生徒はいません' }), moreBtn(rows.length));
+    return card;
+  }
+  /* ---- 生徒1人：基準点と今年度の最高、テストの記録 ---- */
+  function drawer(r, body, head) {
+    head.append(h('span', { class: 'gtag', text: r.学年 }), h('h2', { text: r.名前 }), vchip(r, false));
+    body.append(h('div', { class: 'dsub', text: [r.教室, r.生徒ID ? '生徒ID ' + r.生徒ID : '', known(r) ? '受講科目：' + (r.取得科目 || '－') : '受講科目不明'].filter(Boolean).join('　') }));
+    const ato = Object.fromEntries(atoOf(r, true));
+    const box = h('div', { class: 'card' }, h('h3', null, '過去最高まで', h('small', { text: '○＝基準点　●＝今年度の最高（緑は達成・赤はまだ）' })));
+    const g = h('div', { class: 'dumb', style: 'margin-top:12px' });
+    SUBJ.forEach((s) => {
+      const b = r[s + '基準'], n = r[s + '今年'], v = r[s + '判定_' + MODE];
+      const on = !known(r) || String(r.取得科目).includes(s);
+      const ln = h('div', { class: 'ln' }, h('div', { class: 'ax' }));
+      if (b != null && n != null) { const lo = Math.min(b, n), hi = Math.max(b, n); ln.append(h('div', { class: 'seg2', style: 'left:' + lo + '%;width:' + (hi - lo) + '%;background:' + (v === '○' ? '#9ed8b6' : '#f2b8b5') })); }
+      if (b != null) ln.append(h('div', { class: 'b', style: 'left:' + b + '%', title: '基準点 ' + b }));
+      if (n != null) ln.append(h('div', { class: 'n', style: 'left:' + n + '%;background:' + (v === '○' ? '#17824a' : v === '×' ? '#d92d24' : '#8a94a6'), title: '今年度の最高 ' + n }));
+      g.append(h('div', { class: 's' + (on ? '' : ' off'), text: s }), ln,
+        h('div', { class: 't' }, h('b', { text: (b ?? '－') + ' → ' + (n ?? '－') }), '　', v === '○' ? h('span', { class: 'chip ok', text: '達成' }) : v === '×' ? h('span', { class: 'chip ng', text: 'あと ' + (ato[s] ?? '') + '点' }) : h('span', { class: 'chip none', text: '判定不可' }), on ? '' : h('span', { class: 'rtag', text: ' 受講なし' })));
+    });
+    box.append(g, h('div', { class: 'dumb', style: 'margin-top:2px' }, h('div'), h('div', { style: 'display:flex;justify-content:space-between;font-size:10.5px;color:#667085' }, h('span', { text: '0' }), h('span', { text: '50' }), h('span', { text: '100点' })), h('div')));
+    body.append(box);
+    // テストの記録（その学年のタブ）
+    const gk = { 中3: 'g3_tests', 中2: 'g2_tests', 中1: 'g1_tests' }[r.学年];
+    const row = Number(String(r.key).split('-')[1]);
+    const d = dash.data(gk);
+    if (d.status === 'ok') {
+      const all = d.data.filter((t) => !t.登録のみ);
+      const ts = all.filter((t) => t.行 === row).sort((a, b) => a.回 - b.回);
+      if (ts.length) {
+        const last = Math.max(...all.map((t) => t.学年次)), gn = Number(r.学年.slice(1));
+        const tb = h('table', { class: 'gt' });
+        tb.append(h('tr', null, h('th', { class: 'l', text: 'テスト' }), ...SUBJ.map((s) => h('th', { text: s }))));
+        ts.forEach((t) => {
+          const y = gn - (last - t.学年次);
+          const cur = t.学年次 === last;
+          tb.append(h('tr', null, h('th', { class: 'l', text: (y >= 1 ? '中' + y + ' ' : '') + t.テスト }), ...SUBJ.map((s) => {
+            const v = t[s];
+            const best = cur ? v != null && v === r[s + '今年'] : v != null && v === r[s + '基準'] && t.学年次 === last - 1;
+            return h('td', { class: v == null ? 'none' : '', style: best ? 'font-weight:900;color:' + (cur ? '#123572' : '#667085') + ';background:' + (cur ? '#e8f0fd' : '#f1f3f7') : null, text: v ?? '－' });
+          })));
+        });
+        body.append(h('div', { class: 'card' }, h('h3', null, '定期テストの記録', h('small', { text: '色つき＝基準点（前の学年の最高）と今年度の最高' })), h('div', { style: 'margin-top:10px' }, tb)));
+      }
+    }
+  }
+  function pick(k) { st.list = k; st.sort = { k: null, dir: -1 }; S.limit = 150; renderView(); }
+
+  TABS.kako = {
+    server: 'pcKako', grades0: ['中3', '中2', '中1'],
+    init(raw) {
+      dash._set(raw);
+      st.info = raw._sp || {};
+      const d = dash.data('judge');
+      st.ok = d.status === 'ok'; st.msg = d.message || '';
+      st.judge = st.ok ? d.data : [];
+      st.found = uniq(st.judge.map((r) => grp(r.教室)));
+    },
+    rooms, allText: () => (S.session.all ? '全教室' : '担当の教室すべて'),
+    view() {
+      if (!st.ok) return [h('div', { class: 'err', text: 'データを読み込めませんでした：' + st.msg })];
+      return [kpis(), charts(), table()];
+    },
+    stop() { st.judge = []; },
+    help: () => [h('h2', { text: '過去最高チェックの見方' }),
+      h('h3', { text: '画面の使い方' }),
+      ul('上の数字（まだ・達成・そのほか）を押すと、下の表がその生徒の一覧に変わります（選んでいるものに枠）。', '教室と学年は上の帯で選べます（教室は3つの画面で共通）。グラフと数字は、選んだ教室・学年の生徒だけで数えます。', '表の見出しを押すと並べ替え。生徒の行を押すと、右に科目ごとの基準点と今年度の最高、テストの記録が出ます（↑↓キーで前後の生徒へ）。'),
+      h('h3', { text: '判定のルール（スマホ版と同じ）' }),
+      ul('今年度の最高点が基準点（前の学年の最高点）以上（同点もOK）なら達成です。', '中1と年度の途中で入った生徒は、今年度最初のテストが基準点です。そのテストが2学期期末以降（残り1回）のときは、80点以上でも達成です。', '「受講科目で過去最高」は、受講している科目がすべて達成のときです。', '中高一貫校の生徒は対象外です。わさだPassion+・福間南Passion+の生徒は、5科目すべてを受講科目として判定します。', '受講科目不明は、受講科目タブ（通常コースのクラス・個別。体験コマを除く）に国・社・数・理・英がない生徒です。判定不可は、比べる点数がまだない生徒です。', '登録漏れは、在籍になっているのに★◯年度卒業生・テスト成績に名前がない生徒。削除漏れは、名前があるのに在籍になっていない生徒です（退会の可能性）。')],
+  };
+})();
+
+/* ===== 科目追加候補（計算はサーバーの Kamoku.gs。ここは並べ方と見せ方。決まりはスマホ版・PC版と同じ） ===== */
+(() => {
+  const CONFIG = {
+  // 2026-11-28 野中さん：読み先を「科目追加用_定期テスト・内申点CSV（自動更新）」に変更（定期テスト・内申点・受講科目すべて）
+  DATA_ID: '1DKSyeecbUmEDU6jocpW19PXT-jsQxnl9FdfSUwLlyv8',
+  SUBJ: ['数', '英', '理', '国', '社'],               // 優先順
+  SUBJ_NAME: { 数: '数学', 英: '英語', 理: '理科', 国: '国語', 社: '社会' },
+  WEIGHT: { 数: 1, 英: 1, 理: 1, 国: 1, 社: 1 },        // 2026-12-04 野中さん：スマホ版は科目による重みなし（テストと通知表だけ）
+  LOW_SCORE: 60,                                       // 成績の欄で赤く目立たせる目安：テストは60点未満、評定は本人の9教科平均より低い科目
+  MUST_KOMA: 2,                                        // 英数は週2回以上が基本
+  MUST: ['数', '英'],                                  // 基本必須：未受講なら点数に関係なくA
+  PRI_LABEL: { 数: '必須', 英: '必須', 理: '優先1', 国: '優先2', 社: '優先2' },
+  RANK_A: 40, RANK_B: 25,
+  COURSE_TYPE: '1', COURSE_FORMS: ['クラス', '個別'], SKIP_CONTRACTS: ['体験コマ'],
+  ALL5_ROOMS: ['わさだPassion+', '福間南Passion+'],
+  SKIP_ROOMS: ['大学受験専門館'],
+  // 2026-11-28 野中さん：同じ校舎でクラスと個別がある教室は分ける（受講科目タブの「授業形態」で判断）
+  SPLIT_ROOMS: [
+    { re: /^明野(Spirits|S$|アクロス)/, クラス: '明野アクロスS', 個別: '明野アクロスP' },
+    { re: /^滝尾/, クラス: '滝尾S', 個別: '滝尾P' },
+    { re: /^わさだDesaki/, クラス: 'わさだDesakiS', 個別: 'わさだDesakiP' },
+  ],
+  // クラスの生徒の科目追加は考えない → この教室は出さない（教室の選択肢にも出さない）
+  HIDE_ROOMS: ['かず家S', '滝尾S', '明野アクロスS', 'わさだDesakiS'],                     // 2026-11-28 野中さん：この名前を含む校舎は出さない
+  IKKAN: ['大分豊府', '大分岩田', '大分向陽', '大分大分', '宮崎日本大学', '宮崎宮崎学園', '宮崎宮崎西附属', '宮崎宮崎第一', '別府明豊', '宮崎日向学院'],
+};
+  const SN = CONFIG.SUBJ_NAME;
+  const MODES = [['数', '数学追加'], ['英', '英語追加'], ['理', '理科追加'], ['社', '社会追加'], ['国', '国語追加'], ['plus1', '科目+1']];
+  const st = { rows: [], classRooms: [], sort: 'plus1', tsort: { k: null, dir: -1 } };
+  const TEST_MONTH = { '1学期中間': '5〜6月', '1学期期末': '5〜7月', '1学期末': '5〜7月', '2学期中間': '8〜10月', '2学期期末': '11〜12月', '学年末': '2〜3月' };
+  const testName = (l) => { const b = l.replace(/^中\d\s*/, ''); return TEST_MONTH[b] ? l + '（' + TEST_MONTH[b] + '）' : l; };
+  const gLabel = (lg) => (lg ? lg.label.replace(/\s+/g, ' ') : '');
+
+  // 追加できる科目：数学・英語＝週2回になっていない（未受講か週1）。理科・社会・国語＝数学か英語が週2回以上で、まだ受けていない
+  const full = (r, m) => r.taken.includes(m) && !(r.koma[m] > 0 && r.koma[m] < CONFIG.MUST_KOMA);
+  function eligible(r) {
+    if (r.scoreOnly) return r.cands;   // クラス生・Passion+生：受講に関係なく全科目
+    const okOther = full(r, '数') || full(r, '英');
+    return r.cands.filter((c) => (CONFIG.MUST.includes(c.科目) ? !full(r, c.科目) : okOther && !r.taken.includes(c.科目)));
+  }
+  function idealOf(r, pick) {
+    const keep = CONFIG.SUBJ.filter((s) => r.taken.includes(s)).map((s) => ({ s, k: r.koma[s] || 1, c: null }));
+    const cur = keep.find((x) => x.s === pick.科目);
+    if (cur) { cur.k = CONFIG.MUST_KOMA; cur.c = pick; return keep; }
+    return keep.concat([{ s: pick.科目, k: pick.must ? CONFIG.MUST_KOMA : 1, c: pick, add: true }]);
+  }
+  const pickOf = (r, sort) => { const el = eligible(r); return sort === 'plus1' ? el.slice().sort((a, b) => b.score - a.score || CONFIG.SUBJ.indexOf(a.科目) - CONFIG.SUBJ.indexOf(b.科目))[0] : el.find((c) => c.科目 === sort); };
+
+  const rooms = () => uniq(st.rows.flatMap((r) => r.rooms).concat(st.classRooms));
+  const inPick = (r) => { const p = picksFor(rooms()); return p !== null && (!p.length || r.rooms.some((x) => p.includes(x))); };
+  const pool = () => st.rows.filter((r) => !r.ikkan && S.grades.kamoku.includes(r.学年) && inPick(r));
+  function ranked(sort) {
+    const out = [];
+    for (const r of pool()) {
+      const pick = pickOf(r, sort);
+      if (!pick) continue;
+      out.push({ r, pick, ideal: r.scoreOnly ? [] : idealOf(r, pick), pt: pick.score });
+    }
+    return out.sort((a, b) => b.pt - a.pt || GORDER[a.r.学年] - GORDER[b.r.学年]);
+  }
+
+  /* ---- 上：学年×科目の候補の人数（選んだ教室の中だけ。押すと、その学年・その科目の一覧に） ---- */
+  function heat() {
+    const rows = pool().filter((r) => !r.scoreOnly);
+    const gs = GRADES.filter((g) => S.grades.kamoku.includes(g));
+    const subs = ['数', '英', '理', '社', '国'];
+    const cnt = (list, s) => list.filter((r) => eligible(r).some((c) => c.科目 === s)).length;
+    const cntAny = (list) => list.filter((r) => eligible(r).length).length;
+    const lines = gs.map((g) => { const l = rows.filter((r) => r.学年 === g); return { g, n: l.length, c: subs.map((s) => cnt(l, s)), any: cntAny(l) }; });
+    const tot = { c: subs.map((s) => cnt(rows, s)), any: cntAny(rows) };
+    const max = Math.max(1, ...lines.flatMap((x) => x.c));
+    const cell = (n, s, g, isTot) => {
+      const a = isTot ? 0 : n / max;
+      const on = st.sort === s && (isTot ? gs.length > 1 : gs.length === 1);
+      return h('td', { class: (n ? '' : 'z') + (on ? ' on' : ''), style: isTot ? 'background:#f1f3f7' : 'background:rgba(31,98,199,' + (0.08 + a * 0.72).toFixed(2) + ');color:' + (a > 0.55 ? '#fff' : '#123572'), title: (isTot ? '合計' : g) + '：' + (s === 'plus1' ? '追加できる科目がある生徒' : SN[s] + 'を追加できる生徒') + ' ' + n + '人（押すと一覧に）',
+        onclick: () => { st.sort = s; st.tsort = { k: null, dir: -1 }; S.limit = 150; if (!isTot && gs.length > 1) { S.grades.kamoku = [g]; store.set('pc2.grades.kamoku', JSON.stringify([g])); } render(); } },
+        h('span', { style: 'font-size:17px', text: n || '0' }), h('small', { style: 'font-weight:600', text: '人' }));
+    };
+    const tb = h('table', { class: 'heat' });
+    tb.append(h('tr', null, h('th', { class: 'rl', text: '' }), ...subs.map((s) => h('th', { text: SN[s] + '追加' })), h('th', { text: '1科目以上' })));
+    lines.forEach((x) => tb.append(h('tr', null, h('td', { class: 'rl' }, h('span', { class: 'gtag', text: x.g }), h('small', { class: 'rtag', text: ' ' + x.n + '人中' })), ...x.c.map((n, i) => cell(n, subs[i], x.g)), cell(x.any, 'plus1', x.g))));
+    if (lines.length > 1) tb.append(h('tr', { class: 'tot' }, h('td', { class: 'rl', text: '合計', style: 'font-weight:900' }), ...tot.c.map((n, i) => cell(n, subs[i], '', true)), cell(tot.any, 'plus1', '', true)));
+    const so = pool().filter((r) => r.scoreOnly).length;
+    return h('div', { class: 'card' }, h('h3', null, '科目を追加できる生徒', h('small', { text: '学年 × 科目の人数。色が濃いほど多い。押すとその一覧に' })),
+      h('p', { class: 'sub', text: '数学・英語は週2回になっていない生徒、理科・社会・国語は数学か英語を週2回受けていて、その科目を受けていない生徒です。' + (so ? '　クラス生・Passion+生（' + so + '人）は数えていません。' : '') }),
+      rows.length ? h('div', { class: 'tscroll' }, tb) : h('div', { class: 'empty', text: '候補はいません' }));
+  }
+  /* ---- 右上：スコアの決め方（図） ---- */
+  function scoreCard() {
+    const parts = [['テストの点が低い', 40, '90点以上は0、40点以下で満点'], ['本人の5科目平均より低い', 20, '平均より高いと引く（最大−20）'], ['前回より下がった', 25, '20点下がると満点'], ['通知表が低い', 18, '5→0・4→5・3→10・2以下→18']];
+    const g = h('div', { class: 'hbars', style: 'grid-template-columns:max-content minmax(80px,1fr) max-content' });
+    parts.forEach(([t, n, sub]) => g.append(h('div', { class: 'row', style: 'cursor:default' }, h('div', { class: 'lab', text: t }), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + (n / 40) * 100 + '%;background:#e26a5f' })), h('div', { class: 'val' }, '最大 ' + n, h('small', { text: sub })))));
+    return h('div', { class: 'card' }, h('h3', null, 'スコアの決め方', h('small', { text: '4つの合計（大きいほど、その科目を足す必要が高い）' })), h('div', { style: 'margin-top:10px' }, g),
+      h('p', { class: 'mini', text: '数学・英語を受けていない（週1回の）生徒は、点数に関係なく先に出します。生徒の行を押すと、科目ごとの内訳が見られます。' }));
+  }
+  /* ---- 表 ---- */
+  function subjCell(r, s, pick, ideal) {
+    const lt = r.latest, lg = r.latestG;
+    const on = r.taken.includes(s);
+    const t = r.scoreOnly ? pick && pick.科目 === s : ideal.some((x) => x.s === s && x.c);
+    const v = lt ? lt.v[s] : null, g = lg ? lg.v[s] : null, d = v != null ? r.diff[s] : null;
+    const bad = v != null && r.avg5 != null && r.avg5 - v >= 5;
+    const gl = g != null && lg.avg9 != null && g < lg.avg9;
+    return h('span', { class: 'sc' + (on ? ' on' : '') + (t ? ' t' : ''), title: SN[s] + (on ? '（週' + (r.koma[s] || '?') + '回 受講中）' : '') + (t ? '・提案で足す（増やす）科目' : '') },
+      h('span', { class: 'v' + (v == null ? ' none' : bad ? ' bad' : ''), text: v == null ? 'ー' : v }),
+      h('span', { class: 'd ' + (d == null ? '' : d <= -5 ? 'dn' : d >= 5 ? 'up' : 'same'), text: d == null ? '' : d === 0 ? '±0' : (d < 0 ? '▼' : '▲') + Math.abs(d) }),
+      h('span', { class: 'g' }, '通知表 ', h('b', { class: gl ? 'low' : '', text: g == null ? 'ー' : g })));
+  }
+  function nowTo(x) {
+    const r = x.r;
+    const now = CONFIG.SUBJ.filter((s) => r.taken.includes(s)).map((s) => h('span', { class: 'cur', title: SN[s] + ' 週' + (r.koma[s] || '?') + '回 受講中', text: s + (r.koma[s] || '') }));
+    if (r.scoreOnly) return h('div', null, ...(now.length ? now : [h('span', { class: 'cur none', text: '受講なし' })]), h('div', { class: 'sotag', text: (r.scoreOnly === 'クラス' ? 'クラス生' : 'Passion+生') + '・スコア順' }));
+    return h('div', { style: 'white-space:nowrap' }, ...(now.length ? now : [h('span', { class: 'cur none', text: 'なし' })]), h('span', { class: 'arrow', text: '→' }),
+      ...x.ideal.map((y) => (y.c ? h('span', { class: 'add', title: SN[y.s] + (y.add ? 'を追加して週' : 'を週') + y.k + '回に', text: y.s + y.k }) : h('span', { class: 'cur', title: SN[y.s] + '（そのまま）', text: y.s + y.k }))));
+  }
+  function table() {
+    const list = ranked(st.sort).filter((x) => matchQ('kamoku', x.r.名前));
+    const mode = (arr) => { const m = {}; let best = '', n = 0; arr.forEach((v) => { if (v && (m[v] = (m[v] || 0) + 1) > n) { n = m[v]; best = v; } }); return best; };
+    const cT = mode(list.map((x) => (x.r.latest ? testName(x.r.latest.label) : ''))), cG = mode(list.map((x) => gLabel(x.r.latestG)));
+    const showRoom = rooms().length > 1;
+    const cols = [{ k: 'no', label: '#', cls: 'r' }, { k: 'g', label: '学年', sort: (x) => GORDER[x.r.学年], first: 1 }, { k: 'n', label: '名前・中学校', sort: (x) => x.r.名前, first: 1 }];
+    if (showRoom) cols.push({ k: 'r', label: '教室', sort: (x) => x.r.rooms.join(), first: 1 });
+    cols.push({ k: 'pt', label: st.sort === 'plus1' ? 'スコア（いちばん高い科目）' : SN[st.sort] + 'のスコア', sort: (x) => x.pt }, { k: 'p', label: 'いまの受講 → 提案（赤）' });
+    CONFIG.SUBJ.forEach((s) => cols.push({ k: s, label: SN[s], cls: 'c', sort: (x) => (x.r.latest ? x.r.latest.v[s] : null), first: 1 }));
+    cols.push({ k: 'w', label: 'ほかの生徒と違う時期' });
+    const norm = sortRows(list.filter((x) => !x.r.scoreOnly), cols, st.tsort), so = sortRows(list.filter((x) => x.r.scoreOnly), cols, st.tsort);
+    const all = norm.concat(so);
+    const row = (x, i) => {
+      const r = x.r, tl = r.latest ? testName(r.latest.label) : '記録なし', gl = gLabel(r.latestG) || '記録なし';
+      return h('tr', { class: r.scoreOnly ? 'so' : '', onclick: () => openDrawer(all, all.indexOf(x), drawer) },
+        h('td', { class: 'r rtag', text: i + 1 }), h('td', null, h('span', { class: 'gtag', text: r.学年 })),
+        h('td', { class: 'nm' }, r.名前, r.中学校 ? h('small', { text: r.中学校 }) : null),
+        showRoom ? h('td', { class: 'rtag', text: r.rooms.join('／') }) : null,
+        h('td', null, h('div', { class: 'ptv' }, h('b', { text: x.pt }), h('span', { class: 'bar' }, h('i', { style: 'width:' + Math.min(100, x.pt) + '%' })), st.sort === 'plus1' ? h('span', { class: 'rtag', text: SN[x.pick.科目] }) : null)),
+        h('td', null, nowTo(x)),
+        ...CONFIG.SUBJ.map((s) => h('td', { class: 'c' }, subjCell(r, s, x.pick, x.ideal))),
+        h('td', null, tl !== cT ? h('div', { class: 'when diff', text: 'テスト ' + tl }) : null, gl !== cG ? h('div', { class: 'when diff', text: '通知表 ' + gl }) : null));
+    };
+    const shown = norm.slice(0, S.limit), rest = Math.max(0, S.limit - norm.length);
+    const tb = h('tbody', null, ...shown.map(row));
+    if (so.length && rest > 0) {
+      tb.append(h('tr', { class: 'grp' }, h('td', { colspan: cols.length }, 'クラス生・Passion+生（' + so.length + '人）', h('small', { text: '受講している・していないに関係なく、' + (st.sort === 'plus1' ? '5科目のうち一番高い科目の' : SN[st.sort] + 'の') + 'スコアが高い順。科目追加の候補ではありません。' }))));
+      so.slice(0, rest).forEach((x, i) => tb.append(row(x, i)));
+    }
+    const card = h('div', { class: 'card tablecard' });
+    card.append(h('div', { class: 'thead' }, h('h2', { text: st.sort === 'plus1' ? '科目+1の候補' : SN[st.sort] + 'を追加する候補' }), h('span', { class: 'cnt', text: norm.length + '人' + (so.length ? '＋クラス生など' + so.length + '人' : '') }),
+      h('span', { class: 'note', text: (st.sort === 'plus1' ? '足せる科目のうちスコアが一番高い1科目で並べています。' : SN[st.sort] + 'を足せる生徒だけを、' + SN[st.sort] + 'のスコアの高い順に。') + '　テスト：' + (cT || '－') + '　通知表：' + (cG || '－') + '（違う生徒は右の列に）' }),
+      h('span', { class: 'legend' }, h('span', null, h('i', { class: 'sw on' }), '受講中'), h('span', null, h('i', { class: 'sw t' }), '提案で足す・週2回に'), h('span', null, h('i', { class: 'sw bad' }), '赤い点＝本人の5科目平均より5点以上低い／通知表の赤＝9教科平均より下'), h('span', null, '▲▼＝前回のテストから'))));
+    card.append(all.length ? h('div', { class: 'tscroll' }, h('table', { class: 't' }, sortHead(cols, st.tsort), tb)) : h('div', { class: 'empty', text: S.q.kamoku ? '「' + S.q.kamoku + '」の生徒は候補にいません' : '候補はいません' }), moreBtn(all.length));
+    return card;
+  }
+  /* ---- 生徒1人：科目ごとのスコアの内訳 ---- */
+  function drawer(x, body, head) {
+    const r = x.r;
+    head.append(h('span', { class: 'gtag', text: r.学年 }), h('h2', { text: r.名前 }), r.scoreOnly ? h('span', { class: 'chip none', text: r.scoreOnly === 'クラス' ? 'クラス生' : 'Passion+生' }) : null);
+    body.append(h('div', { class: 'dsub', text: [r.rooms.join('／'), r.中学校, r.志望校 ? '志望 ' + r.志望校 : ''].filter(Boolean).join('　') }));
+    body.append(h('div', { class: 'card' }, h('h3', null, r.scoreOnly ? 'いまの受講' : 'いまの受講 → 提案'), h('div', { style: 'margin-top:8px' }, nowTo(x))));
+    const sc = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px' }, ...CONFIG.SUBJ.map((s) => h('div', { style: 'text-align:center' }, h('div', { class: 'flabel', text: SN[s] }), subjCell(r, s, x.pick, x.ideal))));
+    body.append(h('div', { class: 'card' }, h('h3', null, '最新の成績', h('small', { text: 'テスト ' + (r.latest ? testName(r.latest.label) : '記録なし') + '　通知表 ' + (gLabel(r.latestG) || '記録なし') + (r.avg5 != null ? '　5科目平均 ' + r.avg5.toFixed(1) + '点' : '') })), sc));
+    const el = eligible(r);
+    if (el.length) {
+      const cs = el.slice().sort((a, b) => b.score - a.score);
+      const f = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
+      const tb = h('table', { class: 'brk' });
+      tb.append(h('tr', null, h('th', { text: '内訳' }), ...cs.map((c) => h('th', { class: c === x.pick ? 'pick' : '', text: SN[c.科目] + (c === x.pick ? '（いま並べている科目）' : '') + (c.upgrade ? '（週' + c.upgrade + '→2）' : '') }))));
+      const line = (label, fn, cls) => tb.append(h('tr', { class: cls || '' }, h('td', { text: label }), ...cs.map((c) => { const v = fn(c); return h('td', { class: typeof v === 'number' && v < 0 ? 'neg' : '', text: v == null ? 'ー' : typeof v === 'number' ? f(v) : v }); })));
+      line('テストの点（最大40）', (c) => c.parts.pTest);
+      line('5科目平均との差（±20）', (c) => c.parts.pGap);
+      line('前回から下がった（最大25）', (c) => c.parts.pDrop);
+      line('通知表（最大18）', (c) => c.parts.pGrade);
+      line('スコア', (c) => c.score, 'sum');
+      line('もとの数字', (c) => [c.last ? 'テスト' + c.last.v + '点' : '', c.prev ? '前回' + c.prev.v + '点' : '', c.g ? '通知表' + c.g.v : ''].filter(Boolean).join('・') || 'ー');
+      body.append(h('div', { class: 'card' }, h('h3', null, r.scoreOnly ? '科目ごとのスコア' : '足せる科目のスコア', h('small', { text: '緑の数字はスコアを下げた分（平均より高い）' })), h('div', { class: 'tscroll', style: 'margin-top:8px' }, tb)));
+      const why = x.pick && x.pick.why || [];
+      if (why.length) body.append(h('div', { class: 'card' }, h('h3', null, SN[x.pick.科目] + 'をすすめる理由'), h('ul', { class: 'why' }, ...why.map((w) => h('li', { text: w })))));
+    }
+  }
+
+  TABS.kamoku = {
+    server: 'pcKamoku', grades0: ['中3'],
+    init(d) { st.rows = d.rows || []; st.classRooms = d.classRooms || []; },
+    rooms, allText: () => '全教室',
+    controls: () => [h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), segOne(MODES, st.sort, (v) => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; render(); }, 'subj'))],
+    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), table()],
+    stop() { st.rows = []; },
+    help: () => [h('h2', { text: '科目追加候補の見方' }),
+      h('h3', { text: '画面の使い方' }),
+      ul('上の帯の「数学追加・英語追加・理科追加・社会追加・国語追加・科目+1」で並べ方を選びます。', '「科目を追加できる生徒」は、選んだ教室の学年×科目の人数です。数字を押すと、その学年・その科目の一覧になります。', '生徒の行を押すと、右に科目ごとのスコアの内訳とすすめる理由が出ます（↑↓キーで前後の生徒へ）。'),
+      h('h3', { text: '決まり（スマホ版・PC版と同じ）' }),
+      ul('数学追加・英語追加：週2回になっていない（受けていない・週1回）生徒が対象。', '理科・社会・国語の追加：数学か英語を週2回受けていて、その科目を受けていない生徒が対象。', '科目+1：足せる科目のうち、スコアが一番高い1科目で並べます。', 'スコア：テストが低い・自分の5科目平均より低い・前回より下がった・通知表が低いほど大きくなります（科目による重みはなし）。', 'クラス生（かず家S・滝尾S・明野アクロスS・わさだDesakiS）とわさだP+・福間南P+は、受講に関係なくスコアの高い順に、表の最後にまとめます。科目追加の候補ではありません。', '中高一貫校の生徒と、退塾した生徒は出しません。'),
+      h('h3', { text: '表の色' }),
+      ul('緑の地＝いま受講している科目。太い赤枠＝提案で足す科目・週2回に増やす科目。', '赤い点＝本人の5科目平均より5点以上低い。通知表の赤＝本人の9教科平均より下。', '▲▼＝前回のテストからの増減（5点未満は灰色）。')],
+  };
+})();
+
+/* ===== 内申点チェック（大分・宮崎・福岡）。計算はPC版（スマホ版＋中1）と同じ ===== */
+(() => {
+  const SUBJ = ['国', '社', '数', '理', '英', '体', '音', '美', '家'];
+  const RULES = {
+    大分: { a: [1, 2], b: [2, 4], step: 20 },
+    宮崎: { a: [1, 1], b: [1, 1], step: 10 },
+    福岡: { a: null, b: [1, 1], step: 5, only3: true, word: '評定合計', goalWord: '目安',
+      note: '福岡は、学力検査（300点）と足さずに、それぞれで順位をつけます。両方が合格圏ならＡ群です。' },
+  };
+  const rule = (p) => RULES[p] || RULES.大分;
+  const gw = () => rule(st.pref).goalWord || '基準点';
+  const fullOf = (w) => (w ? 25 * w[0] + 20 * w[1] : 0);
+  const FA = (p) => fullOf(rule(p).a), FB = (p) => fullOf(rule(p).b);
+  const MAXOF = (p) => FA(p) * 2 + FB(p);
+  const how = (w) => (w[0] === w[1] ? '9教科の合計' + (w[0] > 1 ? '×' + w[0] : '') : '5教科の合計' + (w[0] > 1 ? '×' + w[0] : '') + '＋実技4教科の合計' + (w[1] > 1 ? '×' + w[1] : ''));
+  const howShort = (w) => (w[0] === w[1] ? '9教科' + (w[0] > 1 ? '×' + w[0] : '') : '5教科' + (w[0] > 1 ? '×' + w[0] : '') + '＋実技' + (w[1] > 1 ? '×' + w[1] : ''));
+
+  /* ---------- 計算（PC版と同じ） ---------- */
+  const full = (a) => !!a && a.length === 9 && a.every((x) => x != null);
+  const any = (a) => !!a && a.some((x) => x != null);
+  const s5 = (a) => a.slice(0, 5).reduce((p, x) => p + x, 0);
+  const s4 = (a) => a.slice(5).reduce((p, x) => p + x, 0);
+  const pW = (a, w) => (!w ? 0 : full(a) ? s5(a) * w[0] + s4(a) * w[1] : null);
+  const pA = (a, p) => pW(a, rule(p).a);
+  const pB = (a, p) => pW(a, rule(p).b);
+  const merge = (newer, older) => newer.map((x, i) => (x != null ? x : older[i]));
+  const calc = (s) => {
+    const P = s.pref;
+    const r = { p1: pA(s.t1, P), p2: null, p3: null, total: null, max: null, sim2: false, sim3: false, src2: '', src3: '', miss: [] };
+    if (s.grade === '中3') {
+      r.p2 = pA(s.t2, P);
+      const only3 = !!rule(P).only3;
+      if (r.p1 == null) r.miss.push('中1学年末');
+      if (r.p2 == null) r.miss.push('中2学年末');
+      if (r.miss.length) { r.cat = 'more12'; return r; }
+      if (full(s.t32)) { r.p3 = pB(s.t32, P); r.cat = 'kakutei'; r.src3 = '中3 2学期'; }
+      else {
+        const m = merge(s.t32, s.t31);
+        r.sim3 = true;
+        if (full(m)) { r.p3 = pB(m, P); r.cat = 'kari'; r.src3 = any(s.t32) ? '中3 2学期（ない教科は1学期）' : '中3 1学期'; r.base3 = m; }
+        else { r.cat = 'more3'; r.base3 = m.map((x, i) => (x != null ? x : s.t2[i] != null ? s.t2[i] : 3)); r.src3 = '中3の通知表がないので、中2学年末の評定（ないときは3）を入れています'; }
+      }
+      r.max = r.p1 + r.p2 + FB(P);
+      if (r.p3 != null) r.total = r.p1 + r.p2 + r.p3;
+      r.only3 = only3;
+      return r;
+    }
+    if (s.grade === '中1') {
+      let now = null, src = '';
+      if (full(s.t1)) { now = s.t1; src = '中1学年末'; r.p1fix = true; }
+      else if (any(s.t12) || any(s.t11)) { now = merge(merge(s.t1, s.t12), s.t11); src = any(s.t12) ? '中1 2学期' : '中1 1学期'; }
+      if (!full(now)) { r.p1 = null; r.miss.push('中1の通知表'); r.cat = 'none1'; return r; }
+      r.cat = 'mikomi1';
+      r.base1 = now; r.sim1 = !r.p1fix; r.base2 = now; r.base3 = now; r.sim2 = true; r.sim3 = true; r.p1kari = !r.p1fix;
+      r.src2 = src + 'のまま'; r.src3 = src + 'のまま';
+      r.p1 = pA(now, P); r.p2 = pA(now, P); r.p3 = pB(now, P);
+      r.total = r.p1 + r.p2 + r.p3;
+      r.max = r.p1 + FA(P) + FB(P);
+      if (rule(P).only3) { r.only3 = true; r.sim1 = false; r.sim2 = false; r.p1kari = false; }
+      return r;
+    }
+    if (r.p1 == null) { r.miss.push('中1学年末'); r.cat = 'more1'; return r; }
+    r.cat = 'mikomi';
+    let now = null, src = '';
+    if (full(s.t2)) { now = s.t2; src = '中2学年末'; r.p2fix = true; }
+    else if (any(s.t22) || any(s.t21)) { now = merge(merge(s.t2, s.t22), s.t21); src = any(s.t22) ? '中2 2学期' : '中2 1学期'; }
+    if (!full(now)) { now = merge(now || s.t1.map(() => null), s.t1); src = src ? src + '（ない教科は中1学年末）' : '中1学年末'; r.noNow = !any(s.t21) && !any(s.t22) && !any(s.t2); }
+    r.base2 = now; r.base3 = now; r.sim2 = !r.p2fix; r.sim3 = true;
+    r.src2 = r.p2fix ? '中2学年末' : src + 'のまま';
+    r.src3 = src + 'のまま';
+    r.p2 = pA(now, P); r.p3 = pB(now, P);
+    r.total = r.p1 + r.p2 + r.p3;
+    r.max = r.p1 + (r.p2fix ? r.p2 : FA(P)) + FB(P);
+    if (rule(P).only3) { r.only3 = true; r.sim2 = false; }
+    return r;
+  };
+  const simTotal = (x, m) => {
+    const p2 = x.c.sim2 ? pA(m.v2, x.s.pref) : x.c.p2;
+    const p3 = pB(m.v3, x.s.pref);
+    const p1 = x.c.sim1 && m.v1 ? pA(m.v1, x.s.pref) : x.c.p1;
+    return p1 == null || p2 == null || p3 == null ? null : p1 + p2 + p3;
+  };
+
+  /* ---------- 分類 ---------- */
+  const CATS = {
+    中3: [
+      { k: 'kakutei', label: '確定', title: '内申点が確定した生徒', cls: 'ok' },
+      { k: 'kari', label: '仮（中3 1学期）', title: '仮の生徒', note: '中3 2学期がまだなので、中3 1学期の評定を③として計算しています。', cls: 'kari' },
+      { k: 'more3', label: '中3が入力漏れ', title: '中3が入力漏れの生徒', note: '①②はあるのに、中3の通知表が入っていません。', cls: 'warn' },
+      { k: 'more12', label: '中1・中2が入力漏れ', title: '中1・中2が入力漏れの生徒', note: '中1学年末か中2学年末が入っていないため、合計を出していません。', cls: 'warn' },
+    ],
+    中2: [
+      { k: 'mikomi', label: '今のままの見込み', title: '今のまま行ったときの見込み', note: '今の中2の評定のまま中2学年末と中3 2学期を迎えたときの合計です。', cls: 'kari' },
+      { k: 'more1', label: '中1が入力漏れ', title: '中1学年末が入力漏れの生徒', note: '中1学年末が入っていないため、合計を出していません。', cls: 'warn' },
+    ],
+    中1: [
+      { k: 'mikomi1', label: '今のままの見込み', title: '今のまま行ったときの見込み', note: '今の中1の評定のまま中1学年末・中2学年末・中3 2学期を迎えたときの合計です。', cls: 'kari' },
+      { k: 'none1', label: '中1が入力漏れ', title: '中1の通知表が入力漏れの生徒', note: '中1の通知表（1学期・2学期・学年末）が入っていないため、合計を出していません。', cls: 'warn' },
+    ],
+  };
+  const CHIP = { kakutei: ['ok', '確定'], kari: ['kari', '仮'], more3: ['warn', '中3入力漏れ'], more12: ['warn', '入力漏れ'], mikomi: ['kari', '見込み'], more1: ['warn', '入力漏れ'], mikomi1: ['kari', '見込み'], none1: ['warn', '入力漏れ'] };
+  const chip = (c) => h('span', { class: 'chip ' + CHIP[c.cat][0], text: CHIP[c.cat][1] });
+  const catOf = (k) => [...CATS.中3, ...CATS.中2, ...CATS.中1].find((c) => c.k === k);
+  const st = { data: [], pref: '大分', prefs: [], list: 'every', band: null, wish: null, sort: 'high', tsort: { k: null, dir: -1 }, sim: {}, goal: {}, schoolsBy: {}, aliasBy: {}, roomsAll: [], noSheet: [] };
+  const grades = () => S.grades.naishin;
+
+  /* ---------- 志望校 ---------- */
+  const schools = () => st.schoolsBy[st.pref] || [];
+  const findSchool = (w) => {
+    w = String(w || '').trim(); if (!w) return null;
+    const al = st.aliasBy[st.pref] || {};
+    const ns = (x) => String(x).replace(/[\s　]+/g, '');
+    const list = schools();
+    const whole = al[w] || al[ns(w)];
+    if (whole) return list.find((x) => ns(x.name) === ns(whole)) || null;
+    const exact = list.find((x) => ns(x.name) === ns(w));
+    if (exact) return exact;
+    const parts = w.split(/[\s　]+/);
+    let base = al[parts[0]] || parts[0], course = parts.slice(1).join('');
+    if (!course) {
+      const bases = list.map((x) => ns(x.name.split(/[\s　]/)[0])).filter((b) => ns(w).startsWith(b) && ns(w) !== b).sort((a, b) => b.length - a.length);
+      if (!bases.length) return null;
+      base = bases[0]; course = ns(w).slice(base.length);
+    }
+    base = ns(base);
+    const sub = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return a.length >= 2 && i === a.length; };
+    const same = list.filter((x) => ns(x.name.split(/[\s　]/)[0]) === base);
+    const withCourse = same.find((x) => { const c = ns(x.name).slice(base.length); return c && course && (c.startsWith(course) || course.startsWith(c) || sub(course, c)); });
+    return withCourse || same.find((x) => ns(x.name) === base) || null;
+  };
+  const defGoal = (s) => { const hit = findSchool(s.wish1) || findSchool(s.wish2); return hit ? { school: hit.name, target: String(hit.score) } : { school: '', target: '' }; };
+  const wishKey = (s) => { const hh = findSchool(s.wish1); return hh ? { name: hh.name, score: hh.score } : { name: String(s.wish1 || '').trim(), score: null }; };
+  const goalOf = (x) => { const k = x.s.id + x.s.grade; const m = st.sim[k]; if (m && m.target !== '') return { school: m.school, target: m.target }; return st.goal[k] || defGoal(x.s); };
+  const shown = (x) => { const m = st.sim[x.s.id + x.s.grade]; return m ? simTotal(x, m) : x.c.total; };
+
+  /* ---------- 絞り込み ---------- */
+  const rooms = () => {
+    const here = uniq(st.data.filter((x) => x.s.pref === st.pref).map((x) => grp(x.s.room)));
+    return S.session.all ? here : st.roomsAll.filter((r) => here.includes(r) || !st.data.some((x) => grp(x.s.room) === r));
+  };
+  const base = () => { const p = picksFor(rooms()); if (p === null) return []; return st.data.filter((x) => x.s.pref === st.pref && grades().includes(x.s.grade) && (!p.length || p.includes(grp(x.s.room)))); };
+  const scoredCats = () => grades().flatMap((g) => (g === '中3' ? ['kakutei', 'kari'] : g === '中1' ? ['mikomi1'] : ['mikomi']));
+  const rowsOf = () => {
+    let rows = base();
+    if (st.band) rows = rows.filter((x) => st.band.cats.includes(x.c.cat) && x.c.total != null && x.c.total >= st.band.lo && x.c.total <= st.band.hi);
+    else if (st.list !== 'every') rows = rows.filter((x) => x.c.cat === st.list);
+    if (st.wish) rows = rows.filter((x) => wishKey(x.s).name === st.wish);
+    const val = (x) => x.c.total ?? -1;
+    const byName = (a, b) => String(a.s.name).localeCompare(String(b.s.name), 'ja');
+    if (st.sort === 'wish') {
+      const rank = (x) => { const k = wishKey(x.s); return k.score != null ? [0, -k.score, k.name] : k.name ? [1, 0, k.name] : [2, 0, '']; };
+      return rows.sort((a, b) => { const ra = rank(a), rb = rank(b); return ra[0] - rb[0] || ra[1] - rb[1] || ra[2].localeCompare(rb[2], 'ja') || val(b) - val(a) || byName(a, b); });
+    }
+    return rows.sort((a, b) => (st.sort === 'low' ? val(a) - val(b) : val(b) - val(a)) || byName(a, b));
+  };
+  const pick = (o) => { Object.assign(st, { list: 'every', band: null, wish: null }, o); st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); };
+
+  /* ---------- 上：分類の人数・県の決まり ---------- */
+  function topRow() {
+    const rows = base(), R = rule(st.pref);
+    const tiles = h('div', { class: 'tiles' });
+    tiles.append(h('button', { type: 'button', class: 'tile' + (st.list === 'every' && !st.band && !st.wish ? ' on' : ''), onclick: () => pick({}) }, h('i', { text: '全員' }), h('b', null, String(rows.length), h('small', { text: '人' }))));
+    grades().forEach((g) => CATS[g].filter((c) => !(R.only3 && (c.k === 'more12' || c.k === 'more1'))).forEach((c) => {
+      const n = rows.filter((x) => x.c.cat === c.k).length;
+      tiles.append(h('button', { type: 'button', class: 'tile ' + c.cls + (st.list === c.k && !st.band ? ' on' : ''), onclick: () => pick({ list: c.k }) }, h('i', { text: (grades().length > 1 ? g + ' ' : '') + c.label }), h('b', null, String(n), h('small', { text: '人' }))));
+    }));
+    const sc = rows.filter((x) => scoredCats().includes(x.c.cat) && x.c.total != null);
+    const avg = sc.length ? Math.round(sc.reduce((p, x) => p + x.c.total, 0) / sc.length) : null;
+    const reached = sc.filter((x) => { const g = goalOf(x); return g.target !== '' && x.c.total >= Number(g.target); }).length;
+    const withGoal = sc.filter((x) => goalOf(x).target !== '').length;
+    const left = h('div', { class: 'card' }, h('h3', null, '内申点の状況', h('small', { text: st.pref + '・' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' })), h('div', { style: 'margin-top:10px' }, tiles),
+      grades().some((g) => st.noSheet.includes(g)) ? h('p', { class: 'miss', text: '選んだ学年のデータは、まだ読み込む設定になっていません。' }) : null);
+    const right = h('div', { class: 'card kpi' },
+      h('div', { class: 'kv' }, h('div', { class: 'kt', text: '平均（確定・仮・見込み）' }), h('div', { class: 'kb' }, avg == null ? '－' : String(avg), h('small', { text: '/ ' + MAXOF(st.pref) + '点' })),
+        h('div', { class: 'kt', style: 'margin-top:10px', text: '第一志望の' + gw() + 'に届いている' }), h('div', { class: 'kb' }, withGoal ? String(reached) : '－', h('small', { text: withGoal ? '/ ' + withGoal + '人（' + pct(reached, withGoal) + '%）' : '' }))),
+      ring(withGoal ? reached / withGoal : null, '#17824a', 96));
+    return h('div', { class: 'grid g-3-2' }, left, right);
+  }
+  /* ---------- 中：点数の分布・志望校別 ---------- */
+  function charts() {
+    const rows = base(), cats = scoredCats();
+    const scored = rows.filter((x) => cats.includes(x.c.cat) && x.c.total != null);
+    const MAX = MAXOF(st.pref), step = rule(st.pref).step;
+    const bands = [];
+    for (let lo = 0; lo <= MAX; lo += step) { const lo2 = lo === 0 ? 0 : lo + 1; const hi = Math.min(lo + step, MAX); if (lo2 > hi) break; bands.push({ lo: lo2, hi, cats }); if (hi >= MAX) break; }
+    const used = bands.map((b) => ({ ...b, n: scored.filter((x) => x.c.total >= b.lo && x.c.total <= b.hi).length }));
+    const first = used.findIndex((b) => b.n), last = used.length - 1 - [...used].reverse().findIndex((b) => b.n);
+    const c1 = h('div', { class: 'card' }, h('h3', null, '点数の分布', h('small', { text: (grades().length === 1 && grades()[0] === '中3' ? '確定と仮' : '確定・仮・今のままの見込み') + '　' + step + '点ごと。棒を押すとその点数の生徒' })));
+    if (first < 0) c1.append(h('div', { class: 'empty', text: '該当する生徒はいません' }));
+    else {
+      const sl = used.slice(Math.max(0, first - 1), Math.min(used.length, last + 2));
+      const top = Math.max(...sl.map((b) => b.n));
+      const hist = h('div', { class: 'hist' }), xs = h('div', { class: 'hist-x' });
+      sl.forEach((b) => {
+        const on = st.band && st.band.lo === b.lo && st.band.hi === b.hi;
+        const sch = schools().filter((s) => s.score >= b.lo && s.score <= b.hi).map((s) => s.name);
+        const bt = h('button', { type: 'button', class: on ? 'on' : '', disabled: b.n ? null : true, title: b.lo + '〜' + b.hi + '点：' + b.n + '人' + (sch.length ? '\n' + gw() + 'がこの範囲の学校：' + sch.join('・') : ''), onclick: () => pick({ band: b }) },
+          h('span', { class: 'c', style: 'bottom:calc(' + (b.n / top) * 100 + '% + 2px)', text: b.n || '' }), h('span', { class: 'bar', style: 'height:' + (b.n / top) * 100 + '%' }));
+        hist.append(bt);
+        xs.append(h('span', { text: b.lo + '〜', title: b.lo + '〜' + b.hi }));
+      });
+      c1.append(hist, xs);
+    }
+    // 志望校別：第一志望校の基準点の高い順。届いている人数（緑）とまだの人数（赤）
+    const g = new Map();
+    scored.forEach((x) => { const k = wishKey(x.s); if (k.score == null) return; if (!g.has(k.name)) g.set(k.name, { name: k.name, score: k.score, n: 0, ok: 0 }); const e = g.get(k.name); e.n++; if (x.c.total >= k.score) e.ok++; });
+    const list = [...g.values()].sort((a, b) => b.score - a.score);
+    const noGoal = scored.length - list.reduce((p, x) => p + x.n, 0);
+    const wt = h('table', { class: 't wt' });
+    wt.append(h('thead', null, h('tr', null, h('th', { text: '第一志望校' }), h('th', { class: 'r', text: gw() }), h('th', { class: 'r', text: '人数' }), h('th', { text: '届いている（緑）／まだ（赤）' }))));
+    const tb = h('tbody');
+    list.forEach((x) => tb.append(h('tr', { class: st.wish === x.name ? 'sel' : '', onclick: () => pick({ wish: x.name, sort: 'high' }) }, h('td', { class: 'nm', style: 'font-size:13px', text: x.name }), h('td', { class: 'r', text: x.score }), h('td', { class: 'r', text: x.n }),
+      h('td', null, h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('div', { class: 'pbar', style: 'flex:1' }, h('i', { class: 'a', style: 'width:' + (x.ok / x.n) * 100 + '%' }), h('i', { class: 'b', style: 'width:' + ((x.n - x.ok) / x.n) * 100 + '%' })), h('span', { class: 'rtag', text: x.ok + '/' + x.n }))))));
+    wt.append(tb);
+    const c2 = h('div', { class: 'card' }, h('h3', null, '志望校別', h('small', { text: '第一志望校の' + gw() + 'に、今の合計が届いているか。押すとその学校の生徒' })),
+      list.length ? h('div', { class: 'tscroll', style: 'max-height:250px;overflow:auto;margin-top:8px' }, wt) : h('div', { class: 'empty', text: gw() + 'のある志望校が入っている生徒はいません' }),
+      noGoal > 0 ? h('p', { class: 'mini', text: gw() + 'がない志望校・志望校なし：' + noGoal + '人' }) : null);
+    return h('div', { class: 'grid g-2' }, c1, c2);
+  }
+  /* ---------- 表 ---------- */
+  function totalCell(x) {
+    const c = x.c, MAX = MAXOF(x.s.pref);
+    if (c.total == null && c.cat !== 'more3') return h('span', { class: 'miss', text: c.miss.join('・') + ' が入っていません' });
+    const g = goalOf(x), t = shown(x);
+    const m = h('span', { class: 'meter', title: '濃い青＝今の合計、薄い青＝③が満点のとき（最大）' + (g.target !== '' ? '、赤い線＝' + (g.school || '目標') + ' ' + g.target : '') });
+    if (c.max != null && c.cat !== 'kakutei') m.append(h('i', { class: 'max', style: 'width:' + (c.max / MAX) * 100 + '%' }));
+    if (t != null) m.append(h('i', { style: 'width:' + (t / MAX) * 100 + '%' }));
+    if (g.target !== '' && isFinite(Number(g.target))) m.append(h('u', { style: 'left:' + Math.min(100, (Number(g.target) / MAX) * 100) + '%' }));
+    return h('div', { class: 'tot' }, h('b', { text: c.total == null ? '－' : c.total }), m, c.cat !== 'kakutei' && c.max != null ? h('small', { text: '最大' + c.max }) : null);
+  }
+  function parts(x) {
+    const c = x.c, P = x.s.pref;
+    const cell = (label, v, kari) => h('span', { class: (v == null ? 'none' : kari ? 'kari' : ''), title: label + (kari ? '（仮・見込み）' : '') }, v == null ? '－' : String(v));
+    if (rule(P).only3) return h('div', { class: 'pt3' }, cell('③中3 2学期', c.p3, c.cat !== 'kakutei' && c.p3 != null));
+    return h('div', { class: 'pt3' }, cell('①中1学年末', c.p1, !!c.p1kari), cell('②中2学年末', c.p2, x.s.grade !== '中3' && !c.p2fix), cell('③中3 2学期', c.p3, c.cat !== 'kakutei' && c.p3 != null));
+  }
+  function gapCell(x) {
+    const g = goalOf(x), t = x.c.total;
+    if (g.target === '' || t == null) return null;
+    const d = Number(g.target) - t;
+    return h('span', { class: 'gap ' + (d <= 0 ? 'ok' : 'ng'), text: d <= 0 ? '届いている +' + -d : 'あと ' + d });
+  }
+  function wishCell(s) {
+    const one = (w) => { const hh = findSchool(w); return hh ? hh.name + ' ' + hh.score : w; };
+    return h('div', { class: 'wish' }, s.wish1 ? h('div', null, h('i', { text: '① ' }), one(s.wish1)) : null, s.wish2 ? h('div', null, h('i', { text: '② ' }), one(s.wish2)) : null);
+  }
+  function table() {
+    const L = st.band ? { title: st.band.lo + '〜' + st.band.hi + '点の生徒' } : st.list === 'every' ? { title: '全員' } : catOf(st.list);
+    let rows = rowsOf().filter((x) => matchQ('naishin', x.s.name));
+    const showRoom = rooms().length > 1;
+    const only3 = rule(st.pref).only3;
+    const cols = [{ k: 'g', label: '学年', sort: (x) => GORDER[x.s.grade], first: 1 }, { k: 'n', label: '名前', sort: (x) => x.s.name, first: 1 }];
+    if (showRoom) cols.push({ k: 'r', label: '教室', sort: (x) => x.s.room, first: 1 });
+    cols.push({ k: 'sc', label: '中学校', sort: (x) => x.s.school, first: 1 }, { k: 'c', label: '分類' }, { k: 't', label: (rule(st.pref).word || '内申点') + '（/' + MAXOF(st.pref) + '）', sort: (x) => x.c.total }, { k: 'p', label: only3 ? '③' : '①　②　③' }, { k: 'w', label: '志望校（' + gw() + '）' }, { k: 'd', label: '第一志望まで', sort: (x) => { const g = goalOf(x); return g.target === '' || x.c.total == null ? null : x.c.total - Number(g.target); } }, { k: 'sim', label: '試した合計', sort: (x) => (st.sim[x.s.id + x.s.grade] ? shown(x) : null) });
+    const sorted = st.tsort.k ? sortRows(rows, cols, st.tsort) : rows;
+    const tb = h('tbody');
+    let prev = null;
+    sorted.slice(0, S.limit).forEach((x, i) => {
+      if (st.sort === 'wish' && !st.tsort.k) {
+        const k = wishKey(x.s), label = k.name ? k.name + (k.score != null ? '（' + gw() + ' ' + k.score + '）' : '（' + gw() + 'なし）') : '第一志望校なし';
+        if (label !== prev) { const n = sorted.filter((y) => wishKey(y.s).name === k.name).length; tb.append(h('tr', { class: 'grp' }, h('td', { colspan: cols.length }, label, h('small', { text: n + '人' })))); prev = label; }
+      }
+      const m = st.sim[x.s.id + x.s.grade];
+      tb.append(h('tr', { onclick: () => openDrawer(sorted, i, drawer) },
+        h('td', null, h('span', { class: 'gtag', text: x.s.grade })), h('td', { class: 'nm', text: x.s.name }),
+        showRoom ? h('td', { class: 'rtag', text: x.s.room }) : null,
+        h('td', { class: 'rtag', text: x.s.school }), h('td', null, chip(x.c)), h('td', null, totalCell(x)), h('td', null, parts(x)), h('td', null, wishCell(x.s)), h('td', null, gapCell(x)),
+        h('td', null, m ? h('b', { style: 'color:#d92d24', text: simTotal(x, m) ?? '－' }) : null)));
+    });
+    const card = h('div', { class: 'card tablecard' });
+    const filt = [st.wish ? '第一志望：' + st.wish : '', grades().join('・')].filter(Boolean).join('　');
+    card.append(h('div', { class: 'thead' }, h('h2', { text: L.title }), h('span', { class: 'cnt', text: rows.length + '人' }),
+      st.wish ? h('button', { type: 'button', class: 'ibtn', text: '× 志望校の絞り込みをやめる', onclick: () => pick({ list: st.list, band: st.band }) }) : null,
+      h('span', { class: 'note', text: filt + '　' + (L.note || '') }),
+      h('span', { class: 'legend' }, h('span', null, h('span', { class: 'meter', style: 'width:60px' }, h('i', { style: 'width:60%' }), h('u', { style: 'left:80%' })), '青＝合計・赤い線＝第一志望の' + gw()), h('span', null, h('span', { class: 'pt3' }, h('span', { class: 'kari', text: '62' })), '青い字＝仮・見込み'))));
+    card.append(rows.length ? h('div', { class: 'tscroll' }, h('table', { class: 't' }, sortHead(cols, st.tsort), tb)) : h('div', { class: 'empty', text: '該当する生徒はいません' }), moreBtn(rows.length));
+    return card;
+  }
+
+  /* ---------- 生徒1人：評定・目標・シミュレーション ---------- */
+  const TERMROWS = [['t11', '中1 1学期'], ['t12', '中1 2学期'], ['t1', '中1学年末'], ['t21', '中2 1学期'], ['t22', '中2 2学期'], ['t2', '中2学年末'], ['t31', '中3 1学期'], ['t32', '中3 2学期']];
+  const gradeTable = (s) => {
+    const t = h('table', { class: 'gt' });
+    t.append(h('tr', null, h('th', { class: 'l', text: '' }), ...SUBJ.map((x) => h('th', { text: x })), h('th', { text: '5教科' }), h('th', { text: '9教科' })));
+    TERMROWS.forEach(([k, label]) => {
+      if (s.grade === '中2' && (k === 't31' || k === 't32')) return;
+      if (s.grade === '中1' ? !['t11', 't12', 't1'].includes(k) : (k === 't11' || k === 't12')) return;
+      const a = s[k] || [];
+      t.append(h('tr', null, h('th', { class: 'l', text: label }), ...SUBJ.map((_, i) => { const v = a[i]; return h('td', { class: v == null ? 'none' : 'g' + v, text: v == null ? '－' : v }); }),
+        h('td', { text: full(a) ? s5(a) : '－' }), h('td', { text: full(a) ? s5(a) + s4(a) : '－' })));
+    });
+    return t;
+  };
+  function gauge(total, maxv, MAX, g) {
+    const box = h('div', { class: 'gauge' }, h('div', { class: 'tr' }));
+    if (maxv != null) box.append(h('div', { class: 'mx', style: 'width:' + (maxv / MAX) * 100 + '%', title: '最大 ' + maxv }));
+    if (total != null) box.append(h('div', { class: 'now', style: 'width:' + (total / MAX) * 100 + '%' }));
+    if (g && g.target !== '' && isFinite(Number(g.target))) box.append(h('div', { class: 'tg', style: 'left:' + Math.min(100, (Number(g.target) / MAX) * 100) + '%' }, h('span', { text: (g.school || '目標') + ' ' + g.target })));
+    [0, Math.round(MAX / 2), MAX].forEach((v) => box.append(h('span', { class: 'ax', style: 'left:' + (v / MAX) * 100 + '%', text: v })));
+    if (total != null) box.append(h('span', { class: 'ax', style: 'left:' + (total / MAX) * 100 + '%;color:#123572;font-weight:900', text: total }));
+    return box;
+  }
+  function goalBox(m, onChange) {
+    const row = h('div', { class: 'goalrow' });
+    let sel = null;
+    const tin = h('input', { type: 'number', min: 0, max: MAXOF(st.pref), placeholder: '例：200' });
+    tin.value = m.target || '';
+    if (schools().length) {
+      sel = h('select');
+      [['', '（選ばない）'], ...schools().map((x) => [x.name, x.name + '　' + x.score + '点'])].forEach(([v, t]) => { const o = h('option', { value: v, text: t }); sel.append(o); });
+      sel.value = m.school || '';
+      sel.onchange = () => { const hit = schools().find((x) => x.name === sel.value); m.school = hit ? hit.name : ''; if (hit) { m.target = String(hit.score); tin.value = m.target; } onChange(); };
+      row.append(h('label', null, '志望校を選ぶ', sel));
+    }
+    tin.oninput = () => { m.target = tin.value.trim(); const hit = schools().find((x) => x.name === m.school); if (hit && String(hit.score) !== m.target) { m.school = ''; if (sel) sel.value = ''; } onChange(); };
+    row.append(h('label', null, '目標点' + (schools().length ? '（自分で入れることもできます）' : ''), tin));
+    return row;
+  }
+  const goalLine = (m, total) => {
+    const d = Number(m.target) - total;
+    const who = m.school ? m.school + '（' + m.target + '点）' : '目標（' + m.target + '点）';
+    return h('p', { class: 'goalmsg ' + (d <= 0 ? 'ok' : 'ng'), text: d <= 0 ? '🎉 ' + who + 'に届いています（' + -d + '点の余裕）' : who + 'まで あと ' + d + '点' });
+  };
+  function drawer(x, body, head) {
+    const s = x.s, c = x.c, P = s.pref, MAX = MAXOF(P), key = s.id + s.grade;
+    head.append(h('span', { class: 'gtag', text: s.grade }), h('h2', { text: s.name }), chip(c));
+    body.append(h('div', { class: 'dsub', text: [s.room, s.school, [s.wish1 && '第一志望 ' + s.wish1, s.wish2 && '第二志望 ' + s.wish2].filter(Boolean).join('　')].filter(Boolean).join('　') }));
+    const top = h('div', { class: 'card' });
+    const sumBox = h('div');
+    top.append(sumBox);
+    body.append(top);
+    const sim = c.sim3 ? (st.sim[key] || { v1: (c.base1 || []).slice(), v2: (c.base2 || []).slice(), v3: c.base3.slice(), ...(st.goal[key] || defGoal(s)) }) : null;
+    const gm = sim || st.goal[key] || (st.goal[key] = defGoal(s));
+    const drawSum = () => {
+      const t = sim ? simTotal(x, sim) : c.total;
+      const p1 = sim && c.sim1 ? pA(sim.v1, P) : c.p1, p2 = sim && c.sim2 ? pA(sim.v2, P) : c.p2, p3 = sim ? pB(sim.v3, P) : c.p3;
+      const big = (label, v, full2) => h('div', { class: 'big' }, h('i', { text: label }), h('b', { text: v == null ? '－' : v }), h('small', { text: '/' + full2 }));
+      const bigs = h('div', { class: 'bigs' }, big(sim && st.sim[key] ? '試した合計' : (rule(P).word || '合計'), t, MAX));
+      if (!rule(P).only3) bigs.append(big('① 中1学年末', p1, FA(P)), big('② 中2学年末', p2, FA(P)));
+      bigs.append(big('③ 中3 2学期', p3, FB(P)));
+      if (c.max != null && c.cat !== 'kakutei') bigs.append(h('div', { class: 'big' }, h('i', { text: '最大（③が満点）' }), h('b', { style: 'font-size:22px;color:#667085', text: c.max })));
+      const kids = [bigs];
+      if (c.total == null && c.cat !== 'more3') kids.push(h('p', { class: 'miss', text: c.miss.join('・') + ' が入っていません（合計を出していません）' }));
+      else kids.push(gauge(t, c.cat === 'kakutei' ? null : c.max, MAX, gm));
+      if (c.cat === 'kari') kids.push(h('p', { class: 'mini', text: '③は ' + c.src3 + ' の評定で計算した仮の点です。' }));
+      if (c.cat === 'mikomi' || c.cat === 'mikomi1') kids.push(h('p', { class: 'mini', text: (c.only3 ? '③' : c.p1kari ? '①②③' : '②③') + 'は ' + c.src3 + 'で計算した見込みです。' }));
+      if (c.cat === 'more3') kids.push(h('p', { class: 'mini', text: c.src3 + '。' }));
+      if (gm.target !== '' && isFinite(Number(gm.target)) && t != null) {
+        kids.push(goalLine(gm, t));
+        if (sim) {
+          const rest = Number(gm.target) - (c.sim1 ? 0 : c.p1) - (c.sim2 ? 0 : c.p2);
+          const room = (c.sim1 ? FA(P) : 0) + (c.sim2 ? FA(P) : 0) + FB(P);
+          kids.push(h('p', { class: 'mini', text: (c.sim1 ? '①②③' : c.sim2 ? '②③' : '③') + 'で必要な点：' + Math.max(rest, 0) + ' / ' + room + (rest > room ? '（満点でも届きません）' : '') }));
+        }
+      }
+      sumBox.replaceChildren(...kids);
+    };
+    const onChange = (init) => { if (sim && init !== true) st.sim[key] = sim; drawSum(); };
+    if (c.total != null || c.cat === 'more3') top.append(h('div', { style: 'margin-top:12px' }, goalBox(gm, () => onChange())));
+    drawSum();
+    if (sim) {
+      // シミュレーション：9教科 × ①②③ の評定を 1〜5 のボタンで
+      const terms = [];
+      if (c.sim1) terms.push(['v1', '① 中1学年末', rule(P).a, c.base1]);
+      if (c.sim2) terms.push(['v2', '② 中2学年末', rule(P).a, c.base2]);
+      terms.push(['v3', '③ 中3 2学期', rule(P).b, c.base3]);
+      const t = h('table', { class: 'sim' });
+      t.append(h('tr', null, h('th', { class: 'l', text: '教科' }), ...terms.map(([, label, w]) => h('th', null, label, h('div', { style: 'font-weight:600', text: howShort(w) })))));
+      const pts = h('tr', null, h('td', { class: 'l', text: '点数' }), ...terms.map(() => h('td', { style: 'font-weight:900;color:#123572' })));
+      const drawPts = () => terms.forEach(([k, , w], j) => { pts.children[j + 1].textContent = (k === 'v3' ? pB(sim[k], P) : pA(sim[k], P)) ?? '－'; });
+      SUBJ.forEach((sj, i) => {
+        const tr = h('tr', { class: i === 5 ? 'gapr' : '' }, h('td', { class: 'l', text: sj }));
+        terms.forEach(([k, , , b0]) => {
+          const pk = h('div', { class: 'pk' });
+          for (let v = 1; v <= 5; v++) {
+            const b = h('button', { type: 'button', text: v, 'aria-pressed': String(sim[k][i] === v), class: b0 && b0[i] !== v ? 'chg' : '', title: b0 && b0[i] != null ? '最初は ' + b0[i] : '' });
+            b.onclick = () => { sim[k][i] = v; pk.querySelectorAll('button').forEach((y, jj) => { y.setAttribute('aria-pressed', String(jj + 1 === v)); }); drawPts(); onChange(); };
+            pk.append(b);
+          }
+          tr.append(h('td', null, pk));
+        });
+        t.append(tr);
+      });
+      t.append(pts);
+      drawPts();
+      body.append(h('div', { class: 'card' }, h('h3', null, 'シミュレーション', h('small', { text: '最初は ' + c.src3.replace(/のまま$/, '') + ' の評定。赤＝最初と変えた評定。入れた評定はログアウトすると消えます' })),
+        h('div', { class: 'tscroll', style: 'margin-top:8px' }, t),
+        h('div', { style: 'margin-top:10px' }, h('button', { type: 'button', class: 'reset', text: '最初の評定に戻す', onclick: () => { delete st.sim[key]; drawDrawer(); renderView(); } }))));
+    }
+    body.append(h('div', { class: 'card' }, h('h3', null, '通知表の評定', h('small', { text: '赤＝1・2、緑＝5' })), h('div', { class: 'tscroll', style: 'margin-top:8px' }, gradeTable(s))));
+    D.onClose = () => renderView();
+  }
+
+  TABS.naishin = {
+    server: 'pcNaishin', grades0: ['中3'],
+    init(data) {
+      const info = data.info || {};
+      st.noSheet = data.noSheet || [];
+      st.data = (data.students || []).map((s) => ({ s, c: calc(s) }));
+      st.sim = {}; st.goal = {};
+      st.schoolsBy = data.schools || {}; st.aliasBy = data.alias || {};
+      st.prefs = Object.keys(RULES).filter((p) => st.data.some((x) => x.s.pref === p));
+      const p0 = store.get('pc2.pref');
+      st.pref = st.prefs.includes(p0) ? p0 : (st.prefs[0] || '大分');
+      st.roomsAll = uniq((info.rooms || []).map(grp));
+      { const s0 = store.get('pc2.nsort'); if (['high', 'low', 'wish'].includes(s0)) st.sort = s0; }
+    },
+    rooms, allText: () => (S.session.all ? '全教室' : '担当の教室すべて'),
+    controls: () => {
+      const out = [];
+      if (st.prefs.length > 1) out.push(h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '県' }), segOne(st.prefs.map((p) => [p, p]), st.pref, (p) => { st.pref = p; store.set('pc2.pref', p); Object.assign(st, { list: 'every', band: null, wish: null }); S.limit = 150; render(); }, 'subj')));
+      const sel = h('select', { class: 'sel' });
+      [['high', '内申点 高い順'], ['low', '内申点 低い順'], ['wish', '志望校別']].forEach(([v, t]) => sel.append(h('option', { value: v, text: t })));
+      sel.value = st.sort;
+      sel.onchange = () => { st.sort = sel.value; store.set('pc2.nsort', st.sort); st.tsort = { k: null, dir: -1 }; S.limit = 150; renderView(); };
+      out.push(h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), sel));
+      return out;
+    },
+    view: () => {
+      const R = rule(st.pref);
+      const note = h('div', { class: 'card', style: 'margin-bottom:16px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center' },
+        h('b', { style: 'color:#123572', text: st.pref + '　' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' }),
+        ...[['① 中1学年末', R.a], ['② 中2学年末', R.a], ['③ 中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => h('span', { class: 'rtag' }, h('b', { style: 'color:#1b2436', text: n }), '（' + fullOf(w) + '点）' + how(w))),
+        R.note ? h('span', { class: 'rtag', text: R.note }) : null);
+      return [note, topRow(), charts(), table()];
+    },
+    stop() { st.data = []; st.sim = {}; st.goal = {}; },
+    help: () => [h('h2', { text: '内申点チェックの見方' }),
+      h('h3', { text: '画面の使い方' }),
+      ul('上の数字（確定・仮・入力漏れ・見込み）や、点数の分布の棒、志望校別の学校を押すと、下の表がその生徒に変わります。', '表の「内申点」の棒：濃い青が今の合計、薄い青が③が満点だったときの最大、赤い線が第一志望の' + gw() + 'です。', '生徒の行を押すと、右に評定の表とシミュレーションが出ます（↑↓キーで前後の生徒へ）。仮・入力漏れ（中3）・見込み（中1・中2）の生徒は、評定を入れて合計を試せます。入れた評定はログアウトすると消えます。'),
+      h('h3', { text: '確定・仮・入力漏れ（スマホ版・PC版と同じ）' }),
+      ul('確定：計算に使う通知表がすべてそろっています。', '仮：中3 2学期がそろっていないので、中3 1学期の評定（2学期が入っている教科は2学期）で③を計算しています。', '中3が入力漏れ：中3の通知表が入っていません。中1・中2が入力漏れ（大分・宮崎）：①か②が入っていません。合計は出しません。', '中2（今のままの見込み）：今の中2の評定（2学期、なければ1学期。ない教科は中1学年末）のまま中2学年末と中3 2学期を迎えたときの合計。中2学年末が入っていれば、②はその点で確定です。', '中1（今のままの見込み）：今の中1の評定（学年末、なければ2学期、なければ1学期）のまま、中1学年末・中2学年末・中3 2学期を迎えたときの合計。中1の通知表がそろわない生徒は「中1が入力漏れ」です。'),
+      h('h3', { text: '対象' }),
+      ul('大分・宮崎・福岡の中学校の中3生・中2生・中1生です（福岡の内申点は中3 2学期だけ。福岡の中1・中2は、今の評定のまま中3 2学期を迎えたときの見込みです）。中高一貫校の生徒は外しています。')],
+  };
+})();
+
+})();
+</script>
+</body>
+</html>

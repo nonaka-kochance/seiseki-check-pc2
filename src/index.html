@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>成績チェック（PC版2）</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="gate">
+  <section class="hero">
+    <p class="hero-top"><i></i>東セミ 教務・教室の先生用</p>
+    <!--TENTORI-->
+    <h1>成績<b>チェック<small>PC版2</small></b></h1>
+    <p class="lead">過去最高・科目追加・内申点を、パソコンの広い画面で。<br>表とグラフで、教室全体と1人ひとりを同時に見られます。</p>
+    <div class="apps">
+      <div><b>過去最高チェック</b><span>達成率を教室別・科目別に。まだの生徒を、あと何点で届くかの順に表で。</span></div>
+      <div><b>科目追加候補</b><span>教室×科目で候補の人数を一覧に。生徒ごとにスコアの内訳まで見られます。</span></div>
+      <div><b>内申点チェック</b><span>点数の分布と志望校別の届いている人数。生徒を開くとシミュレーション。</span></div>
+    </div>
+  </section>
+  <section class="side">
+    <div class="form">
+      <h2>ログイン</h2>
+      <label class="gate-l">ID<input id="gate-id" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="gate-l">パスワード<input id="gate-pw" type="password" autocomplete="off"></label>
+      <button id="gate-ok" type="button">ログイン</button>
+      <p id="gate-msg"></p>
+      <p class="gate-note">東セミの社員専用です。<br>10分間操作がないと、自動でログアウトします。</p>
+    </div>
+  </section>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <p class="brand">成績チェック<small>PC版2</small></p>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="kako">過去最高チェック</button>
+      <button type="button" role="tab" data-tab="kamoku">科目追加候補</button>
+      <button type="button" role="tab" data-tab="naishin">内申点チェック</button>
+    </nav>
+    <div class="who"><span id="who"></span><button type="button" id="logout">ログアウト</button></div>
+  </header>
+  <div class="filters" id="filters"></div>
+  <main id="view"></main>
+</div>
+<div id="shade" hidden></div>
+<aside id="drawer" hidden></aside>
+<div id="help" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+/*KAKO_DASH*/
+</script>
+<script>
+/*KAKO_LOGIC*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
