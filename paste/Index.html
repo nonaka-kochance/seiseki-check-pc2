@@ -883,7 +883,7 @@ dash.calc('summary', {
 /* ===== 成績チェック（PC版2）：共通（ログイン・上の帯・条件の帯・表・右の詳しい画面） ===== */
 const $ = (id) => document.getElementById(id);
 // append に null・false を渡しても何も足さない（条件つきの部品を書きやすくするため）
-{ const ap = Element.prototype.append; Element.prototype.append = function (...k) { return ap.apply(this, k.filter((x) => x != null && x !== false)); }; }
+for (const f of ['append', 'replaceChildren']) { const o = Element.prototype[f]; Element.prototype[f] = function (...k) { return o.apply(this, k.filter((x) => x != null && x !== false)); }; }
 // 要素を作る：h('div', { class: 'x', text: '…', onclick: fn, title: '…', style: '…' }, 子…)
 function h(tag, a, ...kids) {
   const e = tag === 'svg' || tag === 'circle' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
@@ -1151,6 +1151,13 @@ function hbars(items, avg) {
       h('div', { class: 'lab' + (it.on ? ' on' : ''), text: it.label }), track, h('div', { class: 'val' }, it.text, it.sub ? h('small', { text: it.sub }) : null)));
   });
   return box;
+}
+
+// 横棒を左右2列に分けて並べる（教室が多いとき）
+function hbars2(items, avg) {
+  const half = Math.ceil(items.length / 2);
+  if (items.length < 8) return h('div', { style: 'margin-top:10px' }, hbars(items, avg));
+  return h('div', { class: 'grid g-2', style: 'margin:10px 0 0;column-gap:40px' }, hbars(items.slice(0, half), avg), hbars(items.slice(half), avg));
 }
 
 /* ---------- 右から出る詳しい画面（↑↓・前／次で生徒を送れる） ---------- */
@@ -1421,6 +1428,18 @@ window.addEventListener('focus', idle);
       }
     }
   }
+  /* ---- 教室別の比較（一部のログインだけ。選んだ学年の、見られる教室すべて） ---- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const rows = st.judge.filter((r) => S.grades.kako.includes(r.学年) && known(r));
+    const rate = (rs) => { const a = rs.filter((r) => r['取得判定_' + MODE] === '達成').length, b = rs.filter((r) => r['取得判定_' + MODE] === '未達成').length; return { a, n: a + b, p: a + b ? a / (a + b) : null }; };
+    const all = rate(rows);
+    const by = uniq(rows.map((r) => grp(r.教室))).map((rm) => ({ rm, ...rate(rows.filter((r) => grp(r.教室) === rm)) })).filter((x) => x.n).sort((a, b) => b.p - a.p || b.n - a.n);
+    if (by.length < 2) return null;
+    const p = picksFor(rooms()) || [];
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '受講科目で過去最高の達成率・縦線は全体（' + Math.round(all.p * 100) + '%）。上の教室の選択に関係なく全教室。教室名を押すとその教室だけに。この欄は一部のログインだけに出ます' })),
+      hbars2(by.map((x) => ({ label: x.rm, value: x.p, text: Math.round(x.p * 100) + '%', sub: x.a + '/' + x.n + '人', color: '#17824a', on: p.includes(x.rm), onclick: () => setPicks([x.rm], rooms()) })), all.p));
+  }
   function pick(k) { st.list = k; st.sort = { k: null, dir: -1 }; S.limit = 150; renderView(); }
 
   TABS.kako = {
@@ -1436,7 +1455,7 @@ window.addEventListener('focus', idle);
     rooms, allText: () => (S.session.all ? '全教室' : '担当の教室すべて'),
     view() {
       if (!st.ok) return [h('div', { class: 'err', text: 'データを読み込めませんでした：' + st.msg })];
-      return [kpis(), charts(), table()];
+      return [kpis(), charts(), compare(), table()];
     },
     stop() { st.judge = []; },
     help: () => [h('h2', { text: '過去最高チェックの見方' }),
@@ -1534,6 +1553,21 @@ window.addEventListener('focus', idle);
       h('p', { class: 'sub', text: '数学・英語は週2回になっていない生徒、理科・社会・国語は数学か英語を週2回受けていて、その科目を受けていない生徒です。' + (so ? '　クラス生・Passion+生（' + so + '人）は数えていません。' : '') }),
       rows.length ? h('div', { class: 'tscroll' }, tb) : h('div', { class: 'empty', text: '候補はいません' }));
   }
+  /* ---- 教室別の比較（一部のログインだけ。選んだ学年の、見られる教室すべて） ---- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const rows = st.rows.filter((r) => !r.ikkan && !r.scoreOnly && S.grades.kamoku.includes(r.学年));
+    const rs = uniq(rows.flatMap((r) => r.rooms));
+    if (rs.length < 2) return null;
+    const subs = ['数', '英', '理', '社', '国'];
+    const lines = rs.map((rm) => { const l = rows.filter((r) => r.rooms.includes(rm)); return { rm, n: l.length, c: subs.map((s) => l.filter((r) => eligible(r).some((c) => c.科目 === s)).length) }; });
+    const max = Math.max(1, ...lines.flatMap((x) => x.c));
+    const tb = h('table', { class: 'heat' });
+    tb.append(h('tr', null, h('th', { class: 'rl', text: '教室' }), ...subs.map((s) => h('th', { text: SN[s] + '追加' }))));
+    lines.forEach((x) => tb.append(h('tr', null, h('td', { class: 'rl' }, x.rm, h('small', { class: 'rtag', text: ' ' + x.n + '人中' })),
+      ...x.c.map((n, i) => { const a = n / max; return h('td', { class: n ? '' : 'z', style: 'background:rgba(31,98,199,' + (0.08 + a * 0.72).toFixed(2) + ');color:' + (a > 0.55 ? '#fff' : '#123572'), title: x.rm + '：' + SN[subs[i]] + 'を追加できる生徒 ' + n + '人（押すとその教室・科目の一覧に）', onclick: () => { st.sort = subs[i]; st.tsort = { k: null, dir: -1 }; setPicks([x.rm], rooms()); } }, String(n)); }))));
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '科目を追加できる生徒の人数（教室 × 科目）。上の教室の選択に関係なく全教室。この欄は一部のログインだけに出ます' })), h('div', { class: 'tscroll', style: 'margin-top:8px' }, tb));
+  }
   /* ---- 右上：スコアの決め方（図） ---- */
   function scoreCard() {
     const parts = [['テストの点が低い', 40, '90点以上は0、40点以下で満点'], ['本人の5科目平均より低い', 20, '平均より高いと引く（最大−20）'], ['前回より下がった', 25, '20点下がると満点'], ['通知表が低い', 18, '5→0・4→5・3→10・2以下→18']];
@@ -1630,7 +1664,7 @@ window.addEventListener('focus', idle);
     init(d) { st.rows = d.rows || []; st.classRooms = d.classRooms || []; },
     rooms, allText: () => '全教室',
     controls: () => [h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), segOne(MODES, st.sort, (v) => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; render(); }, 'subj'))],
-    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), table()],
+    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), compare(), table()],
     stop() { st.rows = []; },
     help: () => [h('h2', { text: '科目追加候補の見方' }),
       h('h3', { text: '画面の使い方' }),
@@ -1861,6 +1895,25 @@ window.addEventListener('focus', idle);
       noGoal > 0 ? h('p', { class: 'mini', text: gw() + 'がない志望校・志望校なし：' + noGoal + '人' }) : null);
     return h('div', { class: 'grid g-2' }, c1, c2);
   }
+  /* ---------- 教室別の比較（一部のログインだけ。この県・選んだ学年の、見られる教室すべて） ---------- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const cats = scoredCats();
+    const rows = st.data.filter((x) => x.s.pref === st.pref && grades().includes(x.s.grade) && cats.includes(x.c.cat) && x.c.total != null);
+    const rs = uniq(rows.map((x) => grp(x.s.room)));
+    if (rs.length < 2) return null;
+    const MAX = MAXOF(st.pref);
+    const by = rs.map((rm) => {
+      const l = rows.filter((x) => grp(x.s.room) === rm);
+      const avg = l.reduce((p, x) => p + x.c.total, 0) / l.length;
+      const wg = l.filter((x) => goalOf(x).target !== ''), ok = wg.filter((x) => x.c.total >= Number(goalOf(x).target)).length;
+      return { rm, n: l.length, avg, wg: wg.length, ok };
+    }).sort((a, b) => b.avg - a.avg);
+    const allAvg = rows.reduce((p, x) => p + x.c.total, 0) / rows.length;
+    const p = picksFor(rooms()) || [];
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '平均点（確定・仮・見込み）・縦線は全体（' + Math.round(allAvg) + '点）、右は第一志望に届いている人数。上の教室の選択に関係なく全教室。この欄は一部のログインだけに出ます' })),
+      hbars2(by.map((x) => ({ label: x.rm, value: x.avg / MAX, text: Math.round(x.avg) + '点', sub: x.n + '人・届いている ' + (x.wg ? x.ok + '/' + x.wg : '－'), on: p.includes(x.rm), onclick: () => setPicks([x.rm], rooms()) })), allAvg / MAX));
+  }
   /* ---------- 表 ---------- */
   function totalCell(x) {
     const c = x.c, MAX = MAXOF(x.s.pref);
@@ -2066,7 +2119,7 @@ window.addEventListener('focus', idle);
         h('b', { style: 'color:#123572', text: st.pref + '　' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' }),
         ...[['① 中1学年末', R.a], ['② 中2学年末', R.a], ['③ 中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => h('span', { class: 'rtag' }, h('b', { style: 'color:#1b2436', text: n }), '（' + fullOf(w) + '点）' + how(w))),
         R.note ? h('span', { class: 'rtag', text: R.note }) : null);
-      return [note, topRow(), charts(), table()];
+      return [note, topRow(), charts(), compare(), table()];
     },
     stop() { st.data = []; st.sim = {}; st.goal = {}; },
     help: () => [h('h2', { text: '内申点チェックの見方' }),

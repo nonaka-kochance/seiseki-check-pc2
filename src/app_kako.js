@@ -181,6 +181,18 @@
       }
     }
   }
+  /* ---- 教室別の比較（一部のログインだけ。選んだ学年の、見られる教室すべて） ---- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const rows = st.judge.filter((r) => S.grades.kako.includes(r.学年) && known(r));
+    const rate = (rs) => { const a = rs.filter((r) => r['取得判定_' + MODE] === '達成').length, b = rs.filter((r) => r['取得判定_' + MODE] === '未達成').length; return { a, n: a + b, p: a + b ? a / (a + b) : null }; };
+    const all = rate(rows);
+    const by = uniq(rows.map((r) => grp(r.教室))).map((rm) => ({ rm, ...rate(rows.filter((r) => grp(r.教室) === rm)) })).filter((x) => x.n).sort((a, b) => b.p - a.p || b.n - a.n);
+    if (by.length < 2) return null;
+    const p = picksFor(rooms()) || [];
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '受講科目で過去最高の達成率・縦線は全体（' + Math.round(all.p * 100) + '%）。上の教室の選択に関係なく全教室。教室名を押すとその教室だけに。この欄は一部のログインだけに出ます' })),
+      hbars2(by.map((x) => ({ label: x.rm, value: x.p, text: Math.round(x.p * 100) + '%', sub: x.a + '/' + x.n + '人', color: '#17824a', on: p.includes(x.rm), onclick: () => setPicks([x.rm], rooms()) })), all.p));
+  }
   function pick(k) { st.list = k; st.sort = { k: null, dir: -1 }; S.limit = 150; renderView(); }
 
   TABS.kako = {
@@ -196,7 +208,7 @@
     rooms, allText: () => (S.session.all ? '全教室' : '担当の教室すべて'),
     view() {
       if (!st.ok) return [h('div', { class: 'err', text: 'データを読み込めませんでした：' + st.msg })];
-      return [kpis(), charts(), table()];
+      return [kpis(), charts(), compare(), table()];
     },
     stop() { st.judge = []; },
     help: () => [h('h2', { text: '過去最高チェックの見方' }),

@@ -315,7 +315,18 @@ function pcLogin(id, pass) {
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   cache.put('pc2tok_' + token, JSON.stringify({ id: hit.id, rooms: hit.rooms, email: email_() }), SESSION_SEC);
   var all = hit.rooms.indexOf('全教室') >= 0;
-  return { token: token, id: hit.id, all: all, rooms: all ? [] : hit.rooms.map(shortRoom_) };
+  return { token: token, id: hit.id, all: all, rooms: all ? [] : hit.rooms.map(shortRoom_), compare: compareIds_().indexOf(hit.id.toLowerCase()) >= 0 };
+}
+
+/**
+ * 教室同士を比べるグラフ（教室別の比較）を見せるID（2026-12-06 野中さん：ふだんは出さない。一部のログインだけ）。
+ * スクリプト プロパティ PC2_COMPARE_IDS に、IDを「,」か「、」で区切って入れる。プロパティがなければ nonaka@tosemi.in だけ。
+ * 見られる生徒は、その人の教室のまま（比べるのは、その人が見られる教室どうし）。
+ */
+function compareIds_() {
+  var v = PropertiesService.getScriptProperties().getProperty('PC2_COMPARE_IDS');
+  if (v == null) return ['nonaka@tosemi.in'];
+  return String(v).split(/[、,，\s]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(String);
 }
 
 /** 合い札から、ログインした人（見られる教室）を取り出す。使うたびに有効期限をのばす。 */

@@ -132,7 +132,7 @@ function sheet(name, values) {
     appendRow: () => {}, setFrozenRows: () => {},
   };
 }
-const props = { 'SP_USER_test@tosemi.in': '1234,かず家P、滝尾SP', 'SP_USER_all@tosemi.in': '9999,全教室', PC2_STAFF_SHEET_ID: 'STAFF' };
+const props = { 'SP_USER_test@tosemi.in': '1234,かず家P、滝尾SP', 'SP_USER_all@tosemi.in': '9999,全教室', PC2_STAFF_SHEET_ID: 'STAFF', PC2_COMPARE_IDS: 'all@tosemi.in' };
 const cache = {};
 let ME = 'test@tosemi.in'; // このブラウザでログインしているGoogleアカウント（の代わり）
 const ctx = {
@@ -167,7 +167,7 @@ for (const [id, pw] of [['test@tosemi.in', '1234'], ['all@tosemi.in', '9999']]) 
   const k = vm.runInContext(`pcKako(${tok})`, ctx);
   const m = vm.runInContext(`pcKamoku(${tok})`, ctx);
   console.log(id, 'login', JSON.stringify({ all: s.all, rooms: s.rooms }), '内申', n.students.length, '過去最高 g3', k.g3_tests.length, '科目追加', m.rows.length, [...new Set(m.rows.map((r) => r.rooms.join()))].join(' '));
-  out[id] = { login: { id: s.id, all: s.all, rooms: s.rooms }, naishin: JSON.parse(JSON.stringify(n)), kako: JSON.parse(JSON.stringify(k)), kamoku: JSON.parse(JSON.stringify(m)) };
+  out[id] = { login: { id: s.id, all: s.all, rooms: s.rooms, compare: s.compare }, naishin: JSON.parse(JSON.stringify(n)), kako: JSON.parse(JSON.stringify(k)), kamoku: JSON.parse(JSON.stringify(m)) };
 }
 // ログイン名簿（スプレッドシート）の人
 ME = 'meibo@tosemi.in';

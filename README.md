@@ -8,7 +8,8 @@
   - 過去最高：達成率の輪、科目別・学年別の達成率、あと少しで過去最高の生徒、科目ごとに「基準点→今年度の最高」の表。生徒を開くと基準点と最高の図と定期テストの記録。
   - 科目追加：学年×科目で「追加できる生徒の人数」の表（押すとその一覧）、スコアの決め方の図、表。生徒を開くと科目ごとのスコアの内訳とすすめる理由。
   - 内申点：分類の人数、平均と第一志望に届いている割合、点数の分布（棒を押すとその生徒）、志望校別の届いている人数、表（合計の棒に第一志望の赤い線）。生徒を開くと評定の表とシミュレーション（9教科×①②③を一覧で）。
-- 教室同士を比べるグラフは入れていません（2026-12-06 野中さん：教室長が自教室を選んだときに状況をつかめればよい）。
+- 教室同士を比べるグラフ（教室別の比較）は、ふだんは出しません（2026-12-06 野中さん：教室長が自教室を選んだときに状況をつかめればよい）。
+  一部のログインだけに出します：スクリプト プロパティ `PC2_COMPARE_IDS` に ID を「,」区切りで入れる（プロパティがなければ nonaka@tosemi.in だけ）。比べるのは、その人が見られる教室どうしです。
 - ログインの決まり（ID＝ブラウザでログインしている @tosemi.in のアカウント、パスワード＝社員番号、10分操作なしでログアウト）、教室の複数選択（3画面で共通・前に選んだ教室を上に）、学年ボタン（Ctrl / ⌘ ＋クリックで複数）は PC版と同じです。
 
 ## 名前（PC版と重ならないように）
@@ -18,7 +19,7 @@
 | Apps Script のプロジェクト名 | 成績チェック（PC版） | 成績チェック（PC版2） |
 | ログイン名簿 | 成績チェック（PC版）ログイン名簿／`PC_STAFF_SHEET_ID` | 成績チェック（PC版2）ログイン名簿／`PC2_STAFF_SHEET_ID` |
 | ログイン記録 | 成績チェック（PC版）ログイン記録／`PC_LOG_SHEET_ID` | 成績チェック（PC版2）ログイン記録／`PC2_LOG_SHEET_ID` |
-| そのほかのプロパティ | `PC_IMPORT`・`PC_LOG_OFF` | `PC2_IMPORT`・`PC2_LOG_OFF`・`PC2_STAFF_COPY_FROM` |
+| そのほかのプロパティ | `PC_IMPORT`・`PC_LOG_OFF` | `PC2_IMPORT`・`PC2_LOG_OFF`・`PC2_STAFF_COPY_FROM`・`PC2_COMPARE_IDS` |
 | ブラウザに覚える設定 | `pc.…` | `pc2.…` |
 
 ## 貼り付けるファイル（`paste/`）
@@ -51,7 +52,7 @@
 ```
 python3 src/build.py              # src/ から gas/ と paste/ を作る
 node preview/mock_gas.js          # gas/*.gs を架空のデータで動かす → preview/mock_data.json
-python3 preview/build_preview.py  # preview/preview.html（ID test@tosemi.in / 1234、all@tosemi.in / 9999）
+python3 preview/build_preview.py  # preview/preview.html（ID test@tosemi.in / 1234、all@tosemi.in / 9999。all は教室別の比較が出る人）
 ```
 
 | `src/` のファイル | 中身 |

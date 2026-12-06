@@ -217,6 +217,25 @@
       noGoal > 0 ? h('p', { class: 'mini', text: gw() + 'がない志望校・志望校なし：' + noGoal + '人' }) : null);
     return h('div', { class: 'grid g-2' }, c1, c2);
   }
+  /* ---------- 教室別の比較（一部のログインだけ。この県・選んだ学年の、見られる教室すべて） ---------- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const cats = scoredCats();
+    const rows = st.data.filter((x) => x.s.pref === st.pref && grades().includes(x.s.grade) && cats.includes(x.c.cat) && x.c.total != null);
+    const rs = uniq(rows.map((x) => grp(x.s.room)));
+    if (rs.length < 2) return null;
+    const MAX = MAXOF(st.pref);
+    const by = rs.map((rm) => {
+      const l = rows.filter((x) => grp(x.s.room) === rm);
+      const avg = l.reduce((p, x) => p + x.c.total, 0) / l.length;
+      const wg = l.filter((x) => goalOf(x).target !== ''), ok = wg.filter((x) => x.c.total >= Number(goalOf(x).target)).length;
+      return { rm, n: l.length, avg, wg: wg.length, ok };
+    }).sort((a, b) => b.avg - a.avg);
+    const allAvg = rows.reduce((p, x) => p + x.c.total, 0) / rows.length;
+    const p = picksFor(rooms()) || [];
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '平均点（確定・仮・見込み）・縦線は全体（' + Math.round(allAvg) + '点）、右は第一志望に届いている人数。上の教室の選択に関係なく全教室。この欄は一部のログインだけに出ます' })),
+      hbars2(by.map((x) => ({ label: x.rm, value: x.avg / MAX, text: Math.round(x.avg) + '点', sub: x.n + '人・届いている ' + (x.wg ? x.ok + '/' + x.wg : '－'), on: p.includes(x.rm), onclick: () => setPicks([x.rm], rooms()) })), allAvg / MAX));
+  }
   /* ---------- 表 ---------- */
   function totalCell(x) {
     const c = x.c, MAX = MAXOF(x.s.pref);
@@ -422,7 +441,7 @@
         h('b', { style: 'color:#123572', text: st.pref + '　' + (R.word ? R.word + ' ' : '') + MAXOF(st.pref) + '点満点' }),
         ...[['① 中1学年末', R.a], ['② 中2学年末', R.a], ['③ 中3 2学期', R.b]].filter(([, w]) => w).map(([n, w]) => h('span', { class: 'rtag' }, h('b', { style: 'color:#1b2436', text: n }), '（' + fullOf(w) + '点）' + how(w))),
         R.note ? h('span', { class: 'rtag', text: R.note }) : null);
-      return [note, topRow(), charts(), table()];
+      return [note, topRow(), charts(), compare(), table()];
     },
     stop() { st.data = []; st.sim = {}; st.goal = {}; },
     help: () => [h('h2', { text: '内申点チェックの見方' }),

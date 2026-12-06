@@ -62,6 +62,21 @@
       h('p', { class: 'sub', text: '数学・英語は週2回になっていない生徒、理科・社会・国語は数学か英語を週2回受けていて、その科目を受けていない生徒です。' + (so ? '　クラス生・Passion+生（' + so + '人）は数えていません。' : '') }),
       rows.length ? h('div', { class: 'tscroll' }, tb) : h('div', { class: 'empty', text: '候補はいません' }));
   }
+  /* ---- 教室別の比較（一部のログインだけ。選んだ学年の、見られる教室すべて） ---- */
+  function compare() {
+    if (!S.session.compare) return null;
+    const rows = st.rows.filter((r) => !r.ikkan && !r.scoreOnly && S.grades.kamoku.includes(r.学年));
+    const rs = uniq(rows.flatMap((r) => r.rooms));
+    if (rs.length < 2) return null;
+    const subs = ['数', '英', '理', '社', '国'];
+    const lines = rs.map((rm) => { const l = rows.filter((r) => r.rooms.includes(rm)); return { rm, n: l.length, c: subs.map((s) => l.filter((r) => eligible(r).some((c) => c.科目 === s)).length) }; });
+    const max = Math.max(1, ...lines.flatMap((x) => x.c));
+    const tb = h('table', { class: 'heat' });
+    tb.append(h('tr', null, h('th', { class: 'rl', text: '教室' }), ...subs.map((s) => h('th', { text: SN[s] + '追加' }))));
+    lines.forEach((x) => tb.append(h('tr', null, h('td', { class: 'rl' }, x.rm, h('small', { class: 'rtag', text: ' ' + x.n + '人中' })),
+      ...x.c.map((n, i) => { const a = n / max; return h('td', { class: n ? '' : 'z', style: 'background:rgba(31,98,199,' + (0.08 + a * 0.72).toFixed(2) + ');color:' + (a > 0.55 ? '#fff' : '#123572'), title: x.rm + '：' + SN[subs[i]] + 'を追加できる生徒 ' + n + '人（押すとその教室・科目の一覧に）', onclick: () => { st.sort = subs[i]; st.tsort = { k: null, dir: -1 }; setPicks([x.rm], rooms()); } }, String(n)); }))));
+    return h('div', { class: 'card cmp', style: 'margin-bottom:16px' }, h('h3', null, '教室別の比較', h('small', { text: '科目を追加できる生徒の人数（教室 × 科目）。上の教室の選択に関係なく全教室。この欄は一部のログインだけに出ます' })), h('div', { class: 'tscroll', style: 'margin-top:8px' }, tb));
+  }
   /* ---- 右上：スコアの決め方（図） ---- */
   function scoreCard() {
     const parts = [['テストの点が低い', 40, '90点以上は0、40点以下で満点'], ['本人の5科目平均より低い', 20, '平均より高いと引く（最大−20）'], ['前回より下がった', 25, '20点下がると満点'], ['通知表が低い', 18, '5→0・4→5・3→10・2以下→18']];
@@ -158,7 +173,7 @@
     init(d) { st.rows = d.rows || []; st.classRooms = d.classRooms || []; },
     rooms, allText: () => '全教室',
     controls: () => [h('div', { class: 'fgroup' }, h('span', { class: 'flabel', text: '並べ方' }), segOne(MODES, st.sort, (v) => { st.sort = v; st.tsort = { k: null, dir: -1 }; S.limit = 150; render(); }, 'subj'))],
-    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), table()],
+    view: () => [h('div', { class: 'grid g-3-2' }, heat(), scoreCard()), compare(), table()],
     stop() { st.rows = []; },
     help: () => [h('h2', { text: '科目追加候補の見方' }),
       h('h3', { text: '画面の使い方' }),

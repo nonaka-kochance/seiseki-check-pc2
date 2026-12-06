@@ -1,7 +1,7 @@
 /* ===== 成績チェック（PC版2）：共通（ログイン・上の帯・条件の帯・表・右の詳しい画面） ===== */
 const $ = (id) => document.getElementById(id);
 // append に null・false を渡しても何も足さない（条件つきの部品を書きやすくするため）
-{ const ap = Element.prototype.append; Element.prototype.append = function (...k) { return ap.apply(this, k.filter((x) => x != null && x !== false)); }; }
+for (const f of ['append', 'replaceChildren']) { const o = Element.prototype[f]; Element.prototype[f] = function (...k) { return o.apply(this, k.filter((x) => x != null && x !== false)); }; }
 // 要素を作る：h('div', { class: 'x', text: '…', onclick: fn, title: '…', style: '…' }, 子…)
 function h(tag, a, ...kids) {
   const e = tag === 'svg' || tag === 'circle' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
@@ -269,6 +269,13 @@ function hbars(items, avg) {
       h('div', { class: 'lab' + (it.on ? ' on' : ''), text: it.label }), track, h('div', { class: 'val' }, it.text, it.sub ? h('small', { text: it.sub }) : null)));
   });
   return box;
+}
+
+// 横棒を左右2列に分けて並べる（教室が多いとき）
+function hbars2(items, avg) {
+  const half = Math.ceil(items.length / 2);
+  if (items.length < 8) return h('div', { style: 'margin-top:10px' }, hbars(items, avg));
+  return h('div', { class: 'grid g-2', style: 'margin:10px 0 0;column-gap:40px' }, hbars(items.slice(0, half), avg), hbars(items.slice(half), avg));
 }
 
 /* ---------- 右から出る詳しい画面（↑↓・前／次で生徒を送れる） ---------- */
